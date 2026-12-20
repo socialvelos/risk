@@ -1,13 +1,1554 @@
-import shutil
-for cmd in ['node', 'nodejs', 'deno', 'bun', 'python3']:
-    print(cmd, '->', shutil.which(cmd))
-try:
-    import esprima
-    print('esprima available')
-except ImportError:
-    print('esprima not installed')
-try:
-    import bs4
-    print('bs4 available')
-except ImportError:
-    print('bs4 not installed')
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0d1a24" />
+  <title>ريسك</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    :root {
+      --ocean-deep:#0b161f; --ocean-mid:#142836; --panel-bg:rgba(14,24,33,0.89); --panel-elev:rgba(24,38,50,0.95);
+      --crimson:#c92622; --crimson-light:#e03c37; --crimson-dark:#851512;
+      --brass:#d4a64a; --brass-light:#f3d280; --brass-dark:#8a6620;
+      --emerald:#26804d; --emerald-dark:#165431; --ivory:#f4ebd4; --steel:#a4b4c2;
+      --line:rgba(212,166,74,0.34); --line-strong:rgba(212,166,74,0.66);
+      --shadow:0 12px 32px rgba(0,0,0,0.52); --shadow-sm:0 4px 14px rgba(0,0,0,0.38);
+      --radius:14px; --radius-sm:10px;
+      --c-na:#d9b13a; --c-sa:#d97834; --c-eu:#557eb5; --c-af:#bf5c43; --c-as:#759c4d; --c-au:#8f6ba0;
+    }
+    * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+    html,body { margin:0; padding:0; min-height:100dvh; font-family:'Cairo','Segoe UI',Tahoma,sans-serif; color:var(--ivory); background:var(--ocean-deep); line-height:1.45; overflow-x:hidden; }
+    #map-bg { position:fixed; inset:0; z-index:0; pointer-events:none; overflow:hidden; background:radial-gradient(circle at 50% 42%,rgba(36,68,88,0.94) 0%,rgba(19,38,52,0.97) 58%,rgba(8,17,24,1) 100%); }
+    #map-bg svg { position:absolute; inset:0; width:100%; height:100%; opacity:0.7; }
+    #map-bg::after { content:""; position:absolute; inset:0; background:radial-gradient(circle at 50% 45%,rgba(10,20,28,0.18) 0%,rgba(6,13,19,0.66) 100%); }
+    #app { position:relative; z-index:2; max-width:520px; margin:0 auto; min-height:100dvh; padding:14px 14px calc(30px + env(safe-area-inset-bottom)); display:flex; flex-direction:column; gap:12px; }
+    .hidden { display:none !important; }
+    h1,h2,h3,p { margin:0; }
+    .ic { display:inline-flex; align-items:center; justify-content:center; width:20px; height:20px; flex-shrink:0; line-height:0; }
+    .ic svg,.home-mode-arrow svg,.victory-crown svg { width:100%; height:100%; display:block; }
+    .ic-sm { width:16px; height:16px; }
+    .ic-lg { width:28px; height:28px; }
+    .victory-crown { width:68px; height:68px; margin:0 auto; color:var(--brass-light); }
+    #screen-home { min-height:calc(100dvh - 44px); display:flex; flex-direction:column; justify-content:center; gap:20px; padding:10px 0 30px; }
+    .risk-emblem { text-align:center; padding:6px 0; }
+    .risk-emblem svg { width:min(84vw,316px); height:auto; filter:drop-shadow(0 14px 28px rgba(0,0,0,0.72)); }
+    .home-actions { display:flex; flex-direction:column; gap:13px; }
+    .home-mode-btn { width:100%; font-family:inherit; border-radius:var(--radius); padding:18px 20px; cursor:pointer; display:flex; align-items:center; justify-content:space-between; gap:14px; transition:transform 0.14s ease; text-align:right; }
+    .home-mode-btn:active { transform:scale(0.98); }
+    .home-mode-btn.offline { background:linear-gradient(135deg,rgba(22,36,48,0.94) 0%,rgba(12,22,30,0.97) 100%); border:2px solid var(--brass); color:var(--ivory); box-shadow:0 8px 24px rgba(0,0,0,0.54),inset 0 1px 0 rgba(243,210,128,0.28); }
+    .home-mode-btn.online { background:linear-gradient(135deg,#d12924 0%,#8f1714 100%); border:2px solid var(--brass-light); color:#fff8ea; box-shadow:0 8px 26px rgba(155,22,18,0.48),inset 0 1px 0 rgba(255,235,190,0.35); }
+    .home-mode-left { display:flex; align-items:center; gap:14px; }
+    .home-mode-icon { width:50px; height:50px; border-radius:12px; display:grid; place-items:center; flex-shrink:0; }
+    .home-mode-btn.offline .home-mode-icon { background:rgba(212,166,74,0.15); border:1.5px solid var(--brass); color:var(--brass-light); }
+    .home-mode-btn.online .home-mode-icon { background:rgba(0,0,0,0.25); border:1.5px solid rgba(243,210,128,0.72); color:#fff4d2; }
+    .home-mode-title { font-size:1.28rem; font-weight:900; }
+    .home-mode-arrow { display:flex; align-items:center; justify-content:center; width:24px; height:24px; color:var(--brass-light); flex-shrink:0; }
+    .panel { background:var(--panel-bg); border:1.5px solid var(--line); border-radius:var(--radius); padding:14px; box-shadow:var(--shadow-sm); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); }
+    .panel-brass { border-color:var(--line-strong); box-shadow:var(--shadow),inset 0 1px 0 rgba(243,210,128,0.16); }
+    .panel-header { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px; }
+    .panel-title { font-size:1.02rem; font-weight:800; color:var(--brass-light); display:flex; align-items:center; gap:7px; }
+    .btn { font-family:inherit; font-weight:800; font-size:0.96rem; border-radius:var(--radius-sm); padding:11px 15px; cursor:pointer; border:1.5px solid transparent; display:inline-flex; align-items:center; justify-content:center; gap:8px; width:100%; user-select:none; transition:transform 0.12s ease,opacity 0.15s ease; }
+    .btn:active:not(:disabled) { transform:scale(0.975); }
+    .btn:disabled { opacity:0.42; cursor:not-allowed; }
+    .btn-primary { background:linear-gradient(180deg,var(--crimson-light) 0%,var(--crimson) 60%,var(--crimson-dark) 100%); color:#fff9ee; border-color:rgba(255,204,153,0.35); box-shadow:0 4px 14px rgba(180,26,22,0.4); }
+    .btn-gold { background:linear-gradient(180deg,#f3d280 0%,#c99732 100%); color:#1c1306; border-color:#7c5812; box-shadow:0 4px 14px rgba(201,151,50,0.3); }
+    .btn-emerald { background:linear-gradient(180deg,#2e9a5d 0%,var(--emerald) 100%); color:#fff9ee; border-color:rgba(153,255,198,0.25); box-shadow:0 4px 12px rgba(22,84,49,0.4); }
+    .btn-dark { background:linear-gradient(180deg,#243747 0%,#162430 100%); color:var(--ivory); border-color:var(--line); }
+    .btn-outline { background:rgba(11,22,31,0.58); color:var(--ivory); border:1.5px solid var(--line); }
+    .btn-outline:hover:not(:disabled) { background:rgba(24,38,50,0.85); border-color:var(--brass); }
+    .btn-danger-outline { background:rgba(184,38,34,0.16); color:#ffaaa6; border:1.5px solid rgba(224,60,55,0.58); }
+    .btn-sm { padding:7px 11px; font-size:0.84rem; width:auto; border-radius:8px; }
+    .btn-icon { width:38px; height:38px; padding:0; border-radius:9px; flex-shrink:0; }
+    .btn-row { display:flex; gap:8px; }
+    .btn-row > .btn { flex:1; }
+    .pill { display:inline-flex; align-items:center; gap:5px; font-size:0.74rem; font-weight:800; padding:2px 9px; border-radius:99px; background:rgba(255,255,255,0.08); color:var(--ivory); border:1px solid rgba(255,255,255,0.14); white-space:nowrap; }
+    .pill-gold { background:rgba(212,166,74,0.18); color:var(--brass-light); border-color:rgba(212,166,74,0.55); }
+    .pill-red { background:rgba(201,38,34,0.25); color:#ffb3b0; border-color:rgba(224,60,55,0.65); }
+    label.field-label { display:block; font-weight:700; font-size:0.82rem; margin-bottom:4px; color:var(--steel); }
+    input[type="text"],input[type="number"],select,textarea { width:100%; font-family:inherit; font-size:16px; font-weight:700; padding:9px 12px; border-radius:9px; border:1.5px solid rgba(159,176,189,0.34); background:rgba(9,17,24,0.88); color:var(--ivory); outline:none; }
+    input:focus,select:focus,textarea:focus { border-color:var(--brass); box-shadow:0 0 0 3px rgba(212,166,74,0.18); }
+    select option { background:#12202c; color:#f4ebd4; }
+    .player-setup-row { display:flex; align-items:center; gap:8px; background:rgba(9,17,24,0.56); border:1px solid rgba(212,166,74,0.22); border-radius:10px; padding:6px 7px; margin-bottom:7px; }
+    .color-btn { width:34px; height:34px; border-radius:50%; border:2px solid var(--ivory); box-shadow:0 0 0 1.5px #000; cursor:pointer; flex-shrink:0; }
+    .color-palette { display:flex; gap:9px; flex-wrap:wrap; margin-top:6px; }
+    .color-swatch { width:32px; height:32px; border-radius:50%; border:2px solid rgba(255,255,255,0.65); cursor:pointer; transition:transform 0.12s; }
+    .color-swatch.selected { transform:scale(1.18); box-shadow:0 0 0 3px var(--brass-light); border-color:#0b161f; }
+    .top-bar { display:flex; align-items:center; justify-content:space-between; gap:6px; background:rgba(9,17,24,0.92); border:1.5px solid var(--line); border-radius:12px; padding:7px 9px; box-shadow:var(--shadow-sm); }
+    .top-stats { display:flex; align-items:center; gap:6px; flex-wrap:wrap; font-size:0.78rem; font-weight:800; }
+    .top-stat-chip { background:rgba(255,255,255,0.06); border:1px solid rgba(212,166,74,0.28); color:var(--ivory); padding:3px 8px; border-radius:7px; display:inline-flex; align-items:center; gap:5px; white-space:nowrap; }
+    .top-stat-chip.warn { background:var(--crimson); border-color:#ff9c98; animation:pulseWarn 1.3s infinite; }
+    .top-actions { display:flex; gap:5px; flex-shrink:0; }
+    .top-icon-btn { width:34px; height:34px; border-radius:8px; background:rgba(255,255,255,0.07); border:1px solid var(--line); color:var(--brass-light); cursor:pointer; display:grid; place-items:center; }
+    .top-icon-btn:disabled { opacity:0.32; cursor:not-allowed; }
+    .turn-banner { border-radius:var(--radius); padding:11px 14px; color:#fff; display:flex; align-items:center; justify-content:space-between; gap:10px; border:2px solid rgba(243,210,128,0.45); box-shadow:var(--shadow-sm); position:relative; overflow:hidden; }
+    .turn-banner::before { content:""; position:absolute; inset:0; background:linear-gradient(110deg,rgba(0,0,0,0.3) 0%,transparent 55%,rgba(255,255,255,0.12) 100%); pointer-events:none; }
+    .turn-banner > * { position:relative; z-index:1; }
+    .turn-player-name { font-size:1.24rem; font-weight:900; line-height:1.2; text-shadow:0 2px 4px rgba(0,0,0,0.45); }
+    .turn-meta { font-size:0.8rem; font-weight:700; opacity:0.92; }
+    .phase-tabs { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; background:rgba(9,17,24,0.82); border:1px solid var(--line); padding:5px; border-radius:12px; }
+    .phase-tab { font-family:inherit; border:1px solid transparent; background:transparent; border-radius:8px; padding:8px 4px; font-weight:800; font-size:0.84rem; color:var(--steel); cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px; }
+    .phase-tab.active { background:linear-gradient(180deg,rgba(201,38,34,0.94),rgba(133,21,18,0.96)); color:#fff8e8; border-color:var(--brass); box-shadow:0 2px 8px rgba(0,0,0,0.4); }
+    .mission-wrap { perspective:1000px; }
+    .mission-flip { position:relative; width:100%; min-height:86px; transition:transform 0.6s cubic-bezier(0.22,1,0.36,1); transform-style:preserve-3d; cursor:pointer; }
+    .mission-flip.revealed { transform:rotateY(180deg); }
+    .mission-face { backface-visibility:hidden; -webkit-backface-visibility:hidden; border-radius:13px; padding:12px 15px; display:flex; flex-direction:column; justify-content:center; min-height:86px; }
+    .mission-front { background:repeating-linear-gradient(45deg,rgba(212,166,74,0.06) 0 10px,transparent 10px 20px),linear-gradient(135deg,#2b1414 0%,#160c0c 100%); color:var(--brass-light); border:1.5px solid var(--brass); flex-direction:row; align-items:center; justify-content:center; gap:10px; box-shadow:var(--shadow-sm); }
+    .mission-back { position:absolute; inset:0; transform:rotateY(180deg); background:linear-gradient(135deg,#f3e8ce 0%,#dfd0a9 100%); color:#1f170f; border:2px solid var(--brass); text-align:center; box-shadow:var(--shadow-sm),inset 0 0 0 2px rgba(138,102,32,0.28); }
+    .mission-badge { font-size:0.72rem; font-weight:900; color:var(--crimson-dark); margin-bottom:2px; }
+    .mission-text { font-size:0.94rem; font-weight:800; line-height:1.38; }
+    .tally-bar { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin-bottom:9px; }
+    .tally-item { background:rgba(9,17,24,0.72); border:1px solid rgba(159,176,189,0.25); border-radius:9px; padding:6px 4px; display:flex; align-items:center; justify-content:center; gap:6px; font-weight:900; font-size:0.9rem; color:var(--steel); }
+    .tally-item .unit-mini { width:22px; height:22px; flex-shrink:0; display:grid; place-items:center; }
+    .tally-item .unit-mini svg { width:100%; height:100%; }
+    .tally-item.has-count { color:var(--brass-light); border-color:var(--brass); background:rgba(212,166,74,0.14); }
+    .smart-status { padding:8px 11px; border-radius:9px; font-size:0.83rem; font-weight:800; margin-bottom:10px; display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; }
+    .smart-status.ready { background:linear-gradient(90deg,rgba(212,166,74,0.24),rgba(243,210,128,0.16)); border:1.5px solid var(--brass); color:var(--brass-light); animation:glowBrass 2s infinite; }
+    .smart-status.forced { background:rgba(201,38,34,0.26); border:2px solid #f0605d; color:#ffd0ce; animation:pulseWarn 1.3s infinite; }
+    .smart-status.hint { background:rgba(9,17,24,0.52); border:1px solid rgba(159,176,189,0.2); color:var(--steel); }
+    .cards-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(104px,1fr)); gap:10px; }
+    .risk-card { position:relative; border-radius:11px; background:#101922; border:2.5px solid #e6dcc3; box-shadow:0 6px 16px rgba(0,0,0,0.58),inset 0 0 0 1px rgba(0,0,0,0.65); overflow:hidden; cursor:pointer; user-select:none; display:flex; flex-direction:column; aspect-ratio:2.5 / 3.65; transition:transform 0.16s cubic-bezier(0.22,1,0.36,1),box-shadow 0.16s ease,border-color 0.16s ease; }
+    .risk-card:hover { transform:translateY(-3px); }
+    .risk-card.selected { transform:translateY(-7px) scale(1.03); border-color:var(--brass-light); box-shadow:0 0 0 3px rgba(243,210,128,0.58),0 12px 24px rgba(0,0,0,0.72); }
+    .rc-top { background:linear-gradient(180deg,#f8f1e0 0%,#e4d6b5 100%); color:#141e27; padding:5px 5px 4px; text-align:center; font-weight:900; font-size:0.72rem; line-height:1.15; min-height:33px; display:flex; align-items:center; justify-content:center; border-bottom:3.5px solid var(--c-na); }
+    .rc-map { flex:1; background:linear-gradient(to right,rgba(255,255,255,0.045) 1px,transparent 1px),linear-gradient(to bottom,rgba(255,255,255,0.045) 1px,transparent 1px),radial-gradient(circle at 50% 45%,#234254 0%,#12232f 100%); background-size:16px 16px,16px 16px,100% 100%; display:flex; align-items:center; justify-content:center; padding:4px; overflow:hidden; }
+    .rc-map svg { width:100%; height:100%; max-height:60px; filter:drop-shadow(0 2px 3px rgba(0,0,0,0.6)); }
+    .rc-unit { padding:6px 5px 5px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; border-top:2px solid rgba(255,255,255,0.16); position:relative; }
+    .rc-unit.type-infantry { background:linear-gradient(180deg,#215c7a 0%,#12364a 100%); }
+    .rc-unit.type-cavalry { background:linear-gradient(180deg,#9c6619 0%,#633e0b 100%); }
+    .rc-unit.type-artillery { background:linear-gradient(180deg,#9e2220 0%,#5e1110 100%); }
+    .rc-unit-svg { width:42px; height:35px; filter:drop-shadow(0 2px 2px rgba(0,0,0,0.45)); }
+    .rc-unit-svg svg { width:100%; height:100%; display:block; }
+    .rc-unit-label { font-size:0.62rem; font-weight:800; color:#f4ebd4; opacity:0.94; }
+    .rc-pips { position:absolute; top:4px; right:4px; display:flex; gap:2px; }
+    .rc-pip { width:4px; height:4px; border-radius:50%; background:rgba(243,210,128,0.88); }
+    .risk-card.wild { border-color:var(--brass-light); box-shadow:0 0 14px rgba(243,210,128,0.32),0 6px 16px rgba(0,0,0,0.6); }
+    .risk-card.wild .rc-top { background:linear-gradient(180deg,#f6da8a 0%,#c9942a 100%); color:#241504; border-bottom-color:#851512; font-size:0.8rem; }
+    .rc-wild-stage { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:6px 3px; background:repeating-conic-gradient(from 0deg,rgba(243,210,128,0.09) 0deg 15deg,transparent 15deg 30deg),radial-gradient(circle at 50% 50%,#3d2148 0%,#142233 85%); }
+    .rc-wild-stage svg { width:96%; height:auto; display:block; }
+    .rc-check { position:absolute; top:4px; left:4px; width:21px; height:21px; border-radius:50%; background:var(--brass-light); color:#161005; display:none; place-items:center; box-shadow:0 2px 6px rgba(0,0,0,0.55); z-index:4; border:1.5px solid #161005; }
+    .rc-check svg { width:13px; height:13px; }
+    .risk-card.selected .rc-check { display:grid; }
+    .continent-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:7px; }
+    .continent-chip { font-family:inherit; border:1.5px solid rgba(159,176,189,0.28); background:rgba(9,17,24,0.72); border-radius:9px; padding:8px 10px; display:flex; align-items:center; justify-content:space-between; font-size:0.84rem; font-weight:800; color:var(--ivory); cursor:pointer; }
+    .continent-chip .dot { width:11px; height:11px; border-radius:50%; flex-shrink:0; }
+    .continent-chip.selected { color:#fff; border-color:var(--ivory); }
+    .stepper { display:flex; align-items:center; gap:8px; background:rgba(9,17,24,0.72); border:1.5px solid var(--line); border-radius:11px; padding:5px; }
+    .stepper-btn { width:44px; height:40px; border-radius:8px; border:1px solid var(--line); background:var(--panel-elev); color:var(--brass-light); display:grid; place-items:center; cursor:pointer; flex-shrink:0; }
+    .stepper-val { font-size:1.42rem; font-weight:900; text-align:center; flex:1; }
+    .reinforce-total { background:linear-gradient(135deg,#21160a 0%,#3a2611 100%); color:var(--ivory); border-radius:12px; padding:12px 14px; display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:10px; border:1.5px solid var(--brass); }
+    .reinforce-num { font-size:2.05rem; font-weight:900; color:var(--brass-light); line-height:1; }
+    .dice-arena { display:flex; justify-content:space-around; gap:10px; padding:13px 8px; background:rgba(9,17,24,0.65); border:1px solid rgba(159,176,189,0.2); border-radius:11px; margin:10px 0; min-height:78px; align-items:center; }
+    .dice-group { text-align:center; }
+    .dice-row { display:flex; gap:7px; justify-content:center; margin-top:6px; min-height:40px; align-items:center; }
+    .die-svg { width:40px; height:40px; filter:drop-shadow(0 4px 5px rgba(0,0,0,0.55)); }
+    .die-rolling { animation:dieSpin 0.45s cubic-bezier(0.22,1,0.36,1); }
+    .players-strip { display:flex; flex-direction:column; gap:6px; }
+    .player-row { display:flex; align-items:center; justify-content:space-between; gap:8px; background:rgba(9,17,24,0.62); border:1px solid rgba(159,176,189,0.2); border-radius:9px; padding:7px 10px; font-size:0.88rem; font-weight:700; }
+    .player-row.active { border:1.5px solid var(--brass); background:rgba(212,166,74,0.14); }
+    .player-row.eliminated { opacity:0.4; text-decoration:line-through; }
+    .p-dot { width:13px; height:13px; border-radius:50%; flex-shrink:0; border:1.5px solid rgba(255,255,255,0.65); }
+    .log-feed { max-height:155px; overflow-y:auto; display:flex; flex-direction:column; gap:5px; }
+    .log-item { font-size:0.8rem; padding:6px 9px; background:rgba(9,17,24,0.56); border-right:3px solid var(--brass); border-radius:5px; }
+    .log-item .log-time { font-size:0.7rem; color:var(--steel); margin-left:7px; }
+    .overlay { position:fixed; inset:0; background:rgba(5,11,16,0.84); backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px); z-index:90; display:flex; align-items:center; justify-content:center; padding:16px; animation:fadeIn 0.2s ease; }
+    .modal { width:100%; max-width:440px; max-height:90dvh; overflow-y:auto; background:linear-gradient(180deg,#162533,#0e1923); border:2px solid var(--brass); border-radius:18px; padding:17px; box-shadow:0 22px 54px rgba(0,0,0,0.72); }
+    .privacy-curtain { text-align:center; padding:30px 20px; background:repeating-linear-gradient(-45deg,rgba(212,166,74,0.05) 0 12px,transparent 12px 24px),linear-gradient(180deg,#192938 0%,#0d1822 100%); border:2px solid var(--brass); border-radius:20px; box-shadow:var(--shadow); }
+    .wax-seal { width:78px; height:78px; margin:0 auto 14px; border-radius:50%; background:radial-gradient(circle at 30% 30%,#e0423d,#8a1613); border:3px solid var(--brass-light); display:grid; place-items:center; color:var(--brass-light); box-shadow:0 8px 24px rgba(0,0,0,0.55); }
+    .reveal-stage { perspective:1200px; display:flex; flex-direction:column; align-items:center; gap:18px; width:100%; max-width:340px; }
+    .reveal-card-3d { width:232px; height:334px; position:relative; transform-style:preserve-3d; transform:translateY(80px) scale(0.55) rotateY(0deg); opacity:0; animation:dealAndFlip 1.25s cubic-bezier(0.2,0.9,0.25,1.08) forwards; }
+    .reveal-face { position:absolute; inset:0; border-radius:16px; backface-visibility:hidden; -webkit-backface-visibility:hidden; overflow:hidden; box-shadow:0 24px 48px rgba(0,0,0,0.68); }
+    .reveal-back { background:repeating-linear-gradient(45deg,rgba(243,210,128,0.09) 0 10px,transparent 10px 20px),linear-gradient(155deg,#a61e1b 0%,#570e0c 100%); border:4px solid var(--brass-light); display:grid; place-items:center; padding:16px; }
+    .reveal-front { transform:rotateY(180deg); display:flex; }
+    .reveal-front .risk-card { width:100%; height:100%; aspect-ratio:auto; border-width:4px; border-radius:16px; cursor:default; }
+    .reveal-front .risk-card:hover { transform:none; }
+    .reveal-front .rc-top { font-size:1.15rem; min-height:54px; padding:8px 10px; border-bottom-width:4px; }
+    .reveal-front .rc-map svg { max-height:122px; }
+    .reveal-front .rc-unit { padding:12px 10px; }
+    .reveal-front .rc-unit-svg { width:82px; height:68px; }
+    .reveal-front .rc-unit-label { font-size:0.92rem; margin-top:3px; }
+    .reveal-front .rc-pip { width:7px; height:7px; }
+    .reveal-front .rc-wild-stage svg { width:92%; height:auto; }
+    #toast-container { position:fixed; top:14px; left:50%; transform:translateX(-50%); z-index:150; width:min(92vw,420px); display:flex; flex-direction:column; gap:6px; pointer-events:none; }
+    .toast { background:#101d28; color:var(--ivory); border:1.5px solid var(--brass); border-radius:10px; padding:9px 13px; font-weight:800; font-size:0.85rem; text-align:center; box-shadow:0 8px 24px rgba(0,0,0,0.55); animation:toastIn 0.22s ease; }
+    #qr-box { background:#fff; padding:12px; border-radius:12px; display:inline-flex; border:2px solid var(--brass); margin:8px auto; }
+    .room-code-big { font-family:monospace; font-size:2.2rem; font-weight:900; letter-spacing:6px; color:var(--brass-light); background:rgba(9,17,24,0.9); border:2px dashed var(--brass); border-radius:11px; padding:6px 18px; display:inline-block; direction:ltr; }
+    .owned-check-row { display:flex; align-items:center; gap:10px; background:rgba(9,17,24,0.68); border:1.5px solid rgba(159,176,189,0.28); border-radius:9px; padding:9px 11px; margin-bottom:7px; cursor:pointer; font-weight:700; font-size:0.9rem; }
+    .owned-check-row input { width:18px; height:18px; accent-color:var(--crimson-light); }
+    #confetti-canvas { position:fixed; inset:0; pointer-events:none; z-index:120; }
+    @keyframes fadeIn { from{opacity:0} to{opacity:1} }
+    @keyframes toastIn { from{opacity:0;transform:translateY(-10px)} to{opacity:1;transform:translateY(0)} }
+    @keyframes pulseWarn { 0%,100%{transform:scale(1)} 50%{transform:scale(1.015)} }
+    @keyframes glowBrass { 0%,100%{box-shadow:0 0 0 0 rgba(212,166,74,0.22)} 50%{box-shadow:0 0 12px 2px rgba(243,210,128,0.48)} }
+    @keyframes dieSpin { 0%{transform:rotate(0deg) scale(0.76)} 50%{transform:rotate(180deg) scale(1.1)} 100%{transform:rotate(360deg) scale(1)} }
+    @keyframes dealAndFlip { 0%{opacity:0;transform:translateY(110px) scale(0.55) rotateY(0deg)} 38%{opacity:1;transform:translateY(0) scale(1) rotateY(0deg)} 52%{opacity:1;transform:translateY(-8px) scale(1.04) rotateY(0deg)} 100%{opacity:1;transform:translateY(0) scale(1) rotateY(180deg)} }
+    .small-muted { font-size:0.8rem; color:var(--steel); }
+    .mt-1{margin-top:6px} .mt-2{margin-top:10px} .mt-3{margin-top:14px} .mb-1{margin-bottom:6px} .mb-2{margin-bottom:10px} .text-center{text-align:center}
+    .divider { height:1px; background:rgba(212,166,74,0.2); margin:10px 0; }
+    code.inline { direction:ltr; display:inline-block; background:rgba(255,255,255,0.1); padding:1px 6px; border-radius:5px; font-size:0.82rem; color:var(--brass-light); }
+  </style>
+</head>
+<body>
+  <div id="map-bg" aria-hidden="true">
+    <svg viewBox="0 0 1200 720" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+      <g stroke="rgba(212,166,74,0.11)" stroke-width="1" fill="none">
+        <line x1="0" y1="120" x2="1200" y2="120"/><line x1="0" y1="240" x2="1200" y2="240"/>
+        <line x1="0" y1="360" x2="1200" y2="360" stroke="rgba(212,166,74,0.2)" stroke-dasharray="6 6"/>
+        <line x1="0" y1="480" x2="1200" y2="480"/><line x1="0" y1="600" x2="1200" y2="600"/>
+        <line x1="150" y1="0" x2="150" y2="720"/><line x1="300" y1="0" x2="300" y2="720"/><line x1="450" y1="0" x2="450" y2="720"/>
+        <line x1="600" y1="0" x2="600" y2="720" stroke="rgba(212,166,74,0.18)" stroke-dasharray="6 6"/>
+        <line x1="750" y1="0" x2="750" y2="720"/><line x1="900" y1="0" x2="900" y2="720"/><line x1="1050" y1="0" x2="1050" y2="720"/>
+      </g>
+      <g stroke="rgba(243,210,128,0.32)" stroke-width="1.8" stroke-dasharray="5 6" fill="none">
+        <line x1="0" y1="155" x2="92" y2="155"/><line x1="1125" y1="155" x2="1200" y2="155"/>
+        <path d="M355,148 Q410,128 450,152"/><path d="M450,165 Q488,180 510,208"/>
+        <path d="M335,435 Q435,442 492,400"/><path d="M530,272 Q555,310 560,335"/>
+        <path d="M748,510 Q785,520 808,542"/><path d="M928,395 Q948,430 960,468"/><path d="M1070,295 Q1100,260 1095,215"/>
+      </g>
+      <g fill="#c9a236" stroke="#0d1822" stroke-width="3" stroke-linejoin="round" opacity="0.6">
+        <path d="M68,128 L128,112 L195,120 L272,110 L328,122 L348,158 L315,188 L295,205 L312,226 L282,258 L250,285 L228,318 L244,344 L224,358 L206,336 L176,304 L156,272 L145,232 L124,185 L85,172 Z"/>
+        <path d="M312,56 L388,42 L434,62 L420,104 L380,144 L346,126 L326,88 Z"/>
+        <path d="M222,126 L266,118 L272,150 L236,162 Z"/>
+      </g>
+      <g fill="#c96f32" stroke="#0d1822" stroke-width="3" stroke-linejoin="round" opacity="0.6">
+        <path d="M242,356 L288,354 L334,376 L372,418 L368,468 L342,518 L310,572 L292,626 L266,618 L254,562 L242,505 L226,445 L228,392 Z"/>
+      </g>
+      <g fill="#4f75a6" stroke="#0d1822" stroke-width="3" stroke-linejoin="round" opacity="0.62">
+        <path d="M466,138 L496,126 L508,144 L484,158 Z"/>
+        <path d="M495,182 L520,174 L528,214 L504,224 L490,204 Z"/>
+        <path d="M538,145 L574,108 L628,100 L656,124 L644,174 L688,168 L705,212 L688,266 L645,274 L608,264 L585,286 L562,282 L552,258 L516,268 L502,248 L528,224 L548,200 L534,172 Z"/>
+      </g>
+      <g fill="#b5553e" stroke="#0d1822" stroke-width="3" stroke-linejoin="round" opacity="0.6">
+        <path d="M494,312 L542,298 L612,306 L656,318 L680,368 L716,408 L692,458 L678,512 L646,568 L614,588 L592,554 L574,492 L560,446 L504,436 L478,398 L474,350 Z"/>
+        <path d="M708,506 L728,494 L736,532 L716,554 L702,534 Z"/>
+      </g>
+      <g fill="#6d9149" stroke="#0d1822" stroke-width="3" stroke-linejoin="round" opacity="0.58">
+        <path d="M652,126 L712,92 L788,78 L868,84 L952,92 L1042,106 L1120,126 L1146,162 L1106,192 L1076,226 L1044,248 L1018,298 L982,340 L962,388 L930,406 L902,374 L876,368 L848,408 L818,412 L794,364 L758,358 L714,380 L674,352 L652,304 L676,274 L702,216 L660,174 Z"/>
+        <path d="M1076,246 L1098,236 L1108,268 L1088,296 L1068,284 Z"/>
+      </g>
+      <g fill="#846094" stroke="#0d1822" stroke-width="3" stroke-linejoin="round" opacity="0.6">
+        <path d="M902,422 L958,434 L982,456 L944,464 L898,448 Z"/>
+        <path d="M994,432 L1048,436 L1070,458 L1026,466 Z"/>
+        <path d="M930,518 L992,492 L1046,506 L1088,544 L1086,596 L1042,626 L996,610 L960,592 L922,578 Z"/>
+      </g>
+      <g transform="translate(415,315)" opacity="0.56" stroke="#f3d280" fill="none">
+        <circle r="48" stroke-width="1.4"/><circle r="38" stroke-width="0.9" stroke-dasharray="3 3"/>
+        <polygon points="0,-58 9,-9 0,0 -9,-9" fill="#d4a64a" stroke="none"/>
+        <polygon points="0,58 9,9 0,0 -9,9" fill="#70521a" stroke="none"/>
+        <polygon points="58,0 9,9 0,0 9,-9" fill="#d4a64a" stroke="none"/>
+        <polygon points="-58,0 -9,9 0,0 -9,-9" fill="#70521a" stroke="none"/>
+        <polygon points="34,-34 6,0 0,0 0,-6" fill="#f3d280" stroke="none"/>
+        <polygon points="-34,-34 -6,0 0,0 0,-6" fill="#f3d280" stroke="none"/>
+        <polygon points="34,34 6,0 0,0 0,6" fill="#f3d280" stroke="none"/>
+        <polygon points="-34,34 -6,0 0,0 0,6" fill="#f3d280" stroke="none"/>
+        <circle r="5" fill="#142836" stroke="#f3d280" stroke-width="1.5"/>
+      </g>
+    </svg>
+  </div>
+  <canvas id="confetti-canvas" class="hidden"></canvas>
+  <div id="toast-container"></div>
+  <div id="app">
+    <section id="screen-home">
+      <div class="risk-emblem">
+        <svg viewBox="0 0 380 150" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="ريسك">
+          <defs>
+            <linearGradient id="riskRed" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#e33e39"/><stop offset="55%" stop-color="#be201c"/><stop offset="100%" stop-color="#7d1210"/></linearGradient>
+            <linearGradient id="riskGold" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#8a6620"/><stop offset="50%" stop-color="#f3d280"/><stop offset="100%" stop-color="#8a6620"/></linearGradient>
+          </defs>
+          <g stroke="url(#riskGold)" stroke-width="3.5" stroke-linecap="round" opacity="0.72"><line x1="88" y1="22" x2="292" y2="128"/><line x1="292" y1="22" x2="88" y2="128"/></g>
+          <g fill="#f3d280">
+            <polygon points="190,10 193,18 201,18 195,23 197,31 190,26 183,31 185,23 179,18 187,18"/>
+            <polygon points="154,18 156,24 162,24 157,28 159,34 154,30 149,34 151,28 146,24 152,24" opacity="0.82"/>
+            <polygon points="226,18 228,24 234,24 229,28 231,34 226,30 221,34 223,28 218,24 224,24" opacity="0.82"/>
+          </g>
+          <rect x="48" y="34" width="284" height="86" rx="14" fill="rgba(10,19,27,0.9)" stroke="url(#riskGold)" stroke-width="3"/>
+          <rect x="55" y="41" width="270" height="72" rx="10" fill="none" stroke="rgba(243,210,128,0.28)" stroke-width="1"/>
+          <text x="190" y="96" text-anchor="middle" font-family="Cairo,Tajawal,sans-serif" font-size="66" font-weight="900" fill="url(#riskRed)" stroke="#f3d280" stroke-width="1.2" paint-order="stroke fill">ريسك</text>
+          <rect x="115" y="128" width="150" height="4" rx="2" fill="url(#riskGold)"/>
+        </svg>
+      </div>
+      <div id="resume-box" class="panel panel-brass hidden">
+        <div class="panel-header" style="margin-bottom:6px;">
+          <div class="panel-title"><span class="ic" data-icon="play"></span> جيم محفوظ</div>
+          <button type="button" class="btn btn-sm btn-danger-outline" id="btn-discard-save">حذف</button>
+        </div>
+        <div id="resume-summary" class="small-muted mb-2"></div>
+        <button type="button" class="btn btn-emerald" id="btn-resume-save">استكمال</button>
+      </div>
+      <div class="home-actions">
+        <button type="button" class="home-mode-btn offline" id="btn-mode-offline">
+          <div class="home-mode-left">
+            <div class="home-mode-icon"><span class="ic ic-lg" data-icon="swords"></span></div>
+            <div class="home-mode-title">ريسك أوف لاين</div>
+          </div>
+          <span class="home-mode-arrow" data-icon="chevronLeft"></span>
+        </button>
+        <button type="button" class="home-mode-btn online" id="btn-mode-online">
+          <div class="home-mode-left">
+            <div class="home-mode-icon"><span class="ic ic-lg" data-icon="globe"></span></div>
+            <div class="home-mode-title">ريسك أون لاين</div>
+          </div>
+          <span class="home-mode-arrow" data-icon="chevronLeft"></span>
+        </button>
+      </div>
+    </section>
+
+    <section id="screen-local-setup" class="hidden">
+      <div class="panel-header">
+        <button type="button" class="btn btn-outline btn-sm" data-nav="home"><span class="ic ic-sm" data-icon="back"></span> رجوع</button>
+        <div class="panel-title">ريسك أوف لاين</div>
+        <div style="width:68px;"></div>
+      </div>
+      <div class="panel panel-brass">
+        <div class="panel-header">
+          <div class="panel-title"><span class="ic" data-icon="users"></span> اللاعبون</div>
+          <span id="starting-troops-pill" class="pill pill-gold">30 جندي</span>
+        </div>
+        <div id="local-players-list"></div>
+        <button type="button" id="add-player-btn" class="btn btn-outline btn-sm mt-1" style="width:100%;"><span class="ic ic-sm" data-icon="plus"></span> إضافة لاعب</button>
+        <div id="two-player-note" class="small-muted mt-2 hidden">لاعبَان: 40 جندي لكل لاعب + جيش محايد 40 جندي.</div>
+      </div>
+      <div class="panel mt-2">
+        <div class="panel-title mb-2"><span class="ic" data-icon="gear"></span> الإعدادات</div>
+        <label class="field-label">طريقة الفوز</label>
+        <select id="opt-win-mode" class="mb-2">
+          <option value="missions">المهام السرية</option>
+          <option value="24territories">24 منطقة</option>
+          <option value="3continents">3 قارات كاملة</option>
+          <option value="world">السيطرة الكاملة (42)</option>
+        </select>
+        <label class="field-label">قيمة التبديل</label>
+        <select id="opt-trade-mode" class="mb-2">
+          <option value="escalating">تصاعدي: 4 / 6 / 8 / 10 / 12 / 15 / +5</option>
+          <option value="linear">تصاعدي: +1 لكل تبديل</option>
+          <option value="fixed">ثابت: 6 جنود</option>
+        </select>
+        <label class="field-label">مكافأة المنطقة المملوكة (+2)</label>
+        <select id="opt-owned-bonus" class="mb-2">
+          <option value="once">مرة واحدة في المجموعة</option>
+          <option value="each">عن كل بطاقة مملوكة</option>
+        </select>
+        <label class="field-label">حد التبديل الإلزامي عند الإقصاء</label>
+        <select id="opt-elim-limit" class="mb-2">
+          <option value="6">6 بطاقات فأكثر</option>
+          <option value="5">5 بطاقات فأكثر</option>
+        </select>
+        <label class="field-label">المؤقت</label>
+        <select id="opt-timer">
+          <option value="0">بدون مؤقت</option>
+          <option value="60">60 دقيقة</option>
+          <option value="90">90 دقيقة</option>
+          <option value="120">120 دقيقة</option>
+        </select>
+      </div>
+      <button type="button" class="btn btn-primary mt-3" id="btn-start-local"><span class="ic" data-icon="swords"></span> ابدأ</button>
+    </section>
+
+    <section id="screen-online" class="hidden">
+      <div class="panel-header">
+        <button type="button" class="btn btn-outline btn-sm" id="btn-leave-online"><span class="ic ic-sm" data-icon="back"></span> رجوع</button>
+        <div class="panel-title">ريسك أون لاين</div>
+        <button type="button" class="btn btn-outline btn-sm" id="fb-gear-btn"><span class="ic ic-sm" data-icon="gear"></span></button>
+      </div>
+      <div id="online-config-needed" class="panel hidden">
+        <div class="panel-title mb-2"><span class="ic" data-icon="link"></span> ربط Firebase</div>
+        <textarea id="fb-config-input" rows="5" dir="ltr" placeholder='{"apiKey":"...","databaseURL":"https://...firebaseio.com","projectId":"..."}'></textarea>
+        <div class="btn-row mt-2">
+          <button type="button" class="btn btn-primary" id="btn-save-fb-ui">تفعيل</button>
+          <button type="button" class="btn btn-outline" id="btn-fb-help">الخطوات</button>
+        </div>
+      </div>
+      <div id="online-entry" class="panel hidden">
+        <div class="mb-2"><label class="field-label">الاسم</label><input type="text" id="online-player-name" placeholder="اسم اللاعب" maxlength="20" /></div>
+        <div class="mb-2"><label class="field-label">اللون</label><div id="online-color-palette" class="color-palette"></div></div>
+        <div class="divider"></div>
+        <button type="button" class="btn btn-primary mb-2" id="btn-create-room"><span class="ic" data-icon="plus"></span> غرفة جديدة</button>
+        <div class="btn-row">
+          <input type="number" id="join-room-code" placeholder="رمز الغرفة" inputmode="numeric" style="text-align:center;letter-spacing:3px;flex:1.2;" />
+          <button type="button" class="btn btn-gold" style="flex:1;" id="btn-join-room">دخول</button>
+        </div>
+      </div>
+      <div id="online-lobby" class="hidden">
+        <div class="panel panel-brass text-center">
+          <div class="small-muted">رمز الغرفة</div>
+          <div id="lobby-room-code" class="room-code-big mt-1">----</div>
+          <div><div id="qr-box"></div></div>
+          <div class="btn-row mt-1">
+            <button type="button" class="btn btn-outline btn-sm" id="btn-copy-link"><span class="ic ic-sm" data-icon="link"></span> نسخ الرابط</button>
+            <button type="button" class="btn btn-outline btn-sm" id="btn-copy-code"><span class="ic ic-sm" data-icon="copy"></span> نسخ الرمز</button>
+          </div>
+        </div>
+        <div class="panel mt-2">
+          <div class="panel-header">
+            <div class="panel-title"><span class="ic" data-icon="users"></span> اللاعبون (<span id="lobby-count">0</span>/6)</div>
+            <span id="lobby-troops-pill" class="pill pill-gold">--</span>
+          </div>
+          <div id="lobby-players-list" class="players-strip"></div>
+        </div>
+        <div id="host-controls" class="panel mt-2 hidden">
+          <div class="panel-title mb-2"><span class="ic" data-icon="gear"></span> إعدادات الغرفة</div>
+          <label class="field-label">طريقة الفوز</label>
+          <select id="on-opt-win-mode" class="mb-2">
+            <option value="missions">المهام السرية</option>
+            <option value="24territories">24 منطقة</option>
+            <option value="3continents">3 قارات كاملة</option>
+            <option value="world">السيطرة الكاملة (42)</option>
+          </select>
+          <label class="field-label">قيمة التبديل</label>
+          <select id="on-opt-trade-mode" class="mb-2">
+            <option value="escalating">تصاعدي: 4 / 6 / 8 / 10 / 12 / 15 / +5</option>
+            <option value="linear">تصاعدي: +1 لكل تبديل</option>
+            <option value="fixed">ثابت: 6 جنود</option>
+          </select>
+          <label class="field-label">المؤقت</label>
+          <select id="on-opt-timer" class="mb-2">
+            <option value="0">بدون مؤقت</option>
+            <option value="60">60 دقيقة</option>
+            <option value="90">90 دقيقة</option>
+            <option value="120">120 دقيقة</option>
+          </select>
+          <button type="button" id="host-start-btn" class="btn btn-primary"><span class="ic" data-icon="swords"></span> ابدأ</button>
+        </div>
+        <div id="guest-waiting" class="panel mt-2 text-center hidden"><div class="small-muted" style="font-weight:800;color:var(--brass-light);">بانتظار المضيف...</div></div>
+      </div>
+    </section>
+
+    <section id="screen-game" class="hidden">
+      <div class="top-bar">
+        <div class="top-stats">
+          <span class="top-stat-chip" id="stat-next-set">البدل: 4</span>
+          <span class="top-stat-chip" id="stat-deck">الكومة: 44</span>
+          <span class="top-stat-chip hidden" id="stat-timer">00:00</span>
+        </div>
+        <div class="top-actions">
+          <button type="button" class="top-icon-btn" id="btn-undo" title="تراجع"><span class="ic ic-sm" data-icon="undo"></span></button>
+          <button type="button" class="top-icon-btn" id="btn-sound" title="الصوت"><span class="ic ic-sm" data-icon="soundOn"></span></button>
+          <button type="button" class="top-icon-btn" id="btn-menu" title="القائمة"><span class="ic ic-sm" data-icon="menu"></span></button>
+        </div>
+      </div>
+      <div id="privacy-curtain" class="privacy-curtain hidden">
+        <div class="wax-seal"><span class="ic ic-lg" data-icon="lock"></span></div>
+        <div class="small-muted">الدور إلى</div>
+        <div id="curtain-player-name" style="font-size:2.1rem;font-weight:900;color:var(--brass-light);margin:2px 0 8px;">---</div>
+        <div id="curtain-alert" class="pill pill-red hidden" style="margin-bottom:12px;">معك 5+ بطاقات — تبديل إجباري</div>
+        <div id="curtain-cards-hint" class="small-muted" style="margin-bottom:18px;"></div>
+        <button type="button" class="btn btn-gold" id="btn-unlock-curtain"><span class="ic" data-icon="eye"></span> إظهار</button>
+      </div>
+      <div id="game-workspace" style="display:flex;flex-direction:column;gap:11px;">
+        <div id="turn-banner" class="turn-banner">
+          <div>
+            <div id="turn-status-label" class="turn-meta">الدور</div>
+            <div id="turn-player-name" class="turn-player-name">---</div>
+            <div id="turn-sub-meta" class="turn-meta">---</div>
+          </div>
+          <div style="display:flex;flex-direction:column;align-items:flex-end;gap:5px;">
+            <button type="button" id="btn-hide-pass" class="btn btn-sm hidden" style="background:rgba(0,0,0,0.42);color:#fff;border-color:rgba(255,255,255,0.4);"><span class="ic ic-sm" data-icon="lock"></span> إخفاء</button>
+            <span id="turn-online-badge" class="pill pill-gold hidden">---</span>
+          </div>
+        </div>
+        <div id="mission-section" class="mission-wrap">
+          <div id="mission-flip" class="mission-flip">
+            <div class="mission-face mission-front"><span class="ic ic-lg" data-icon="target"></span><div style="font-weight:900;font-size:0.96rem;">المهمة السرية</div></div>
+            <div class="mission-face mission-back">
+              <div id="mission-label" class="mission-badge">المهمة</div>
+              <div id="mission-text" class="mission-text">---</div>
+              <div id="mission-converted-note" class="pill pill-red hidden" style="margin:5px auto 0;color:#7a1110;background:#ffd6d4;">تم التحديث</div>
+            </div>
+          </div>
+        </div>
+        <div id="forced-alert-banner" class="smart-status forced hidden" style="margin-bottom:0;">
+          <span id="forced-alert-text">تبديل إجباري</span>
+          <button type="button" class="btn btn-sm btn-primary" id="btn-scroll-hand">تبديل</button>
+        </div>
+        <div id="phase-tabs-wrap" class="phase-tabs">
+          <button type="button" class="phase-tab active" data-phase="0"><span class="ic ic-sm" data-icon="star"></span><span>تعزيز</span></button>
+          <button type="button" class="phase-tab" data-phase="1"><span class="ic ic-sm" data-icon="swords"></span><span>هجوم</span></button>
+          <button type="button" class="phase-tab" data-phase="2"><span class="ic ic-sm" data-icon="shield"></span><span>نهاية الدور</span></button>
+        </div>
+        <div id="phase-panel-0" class="panel">
+          <div class="panel-header"><div class="panel-title"><span class="ic" data-icon="star"></span> التعزيز</div><span class="pill">الحد الأدنى 3</span></div>
+          <label class="field-label">عدد المناطق</label>
+          <div class="stepper">
+            <button type="button" class="stepper-btn" id="btn-terr-minus"><span class="ic" data-icon="minus"></span></button>
+            <div class="stepper-val"><span id="calc-territories">12</span></div>
+            <button type="button" class="stepper-btn" id="btn-terr-plus"><span class="ic" data-icon="plus"></span></button>
+          </div>
+          <div class="small-muted mt-1 text-center" id="calc-territory-detail"></div>
+          <label class="field-label mt-2">القارات الكاملة</label>
+          <div id="continent-chips" class="continent-grid"></div>
+          <div class="reinforce-total">
+            <div><div class="small-muted" style="color:var(--ivory);">الجنود الجدد</div><div id="reinforce-breakdown" class="small-muted"></div></div>
+            <div id="reinforce-total-num" class="reinforce-num">4</div>
+          </div>
+          <button type="button" class="btn btn-primary mt-2" id="btn-to-attack"><span class="ic" data-icon="swords"></span> هجوم</button>
+        </div>
+        <div id="phase-panel-1" class="panel hidden">
+          <div class="panel-header"><div class="panel-title"><span class="ic" data-icon="swords"></span> الهجوم</div><span class="pill">التعادل للمدافع</span></div>
+          <div class="btn-row">
+            <div><label class="field-label">المهاجم</label><input type="number" id="battle-atk" value="10" min="2" max="200" /></div>
+            <div><label class="field-label">المدافع</label><input type="number" id="battle-def" value="6" min="1" max="200" /></div>
+          </div>
+          <div class="dice-arena">
+            <div class="dice-group"><div class="small-muted">المهاجم</div><div class="dice-row" id="dice-atk-row"><span class="small-muted">—</span></div></div>
+            <span class="ic" data-icon="swords" style="color:var(--crimson-light);"></span>
+            <div class="dice-group"><div class="small-muted">المدافع</div><div class="dice-row" id="dice-def-row"><span class="small-muted">—</span></div></div>
+          </div>
+          <div id="battle-result-msg" class="text-center small-muted mb-2" style="font-weight:800;color:var(--brass-light);"></div>
+          <div class="btn-row">
+            <button type="button" class="btn btn-dark btn-sm" id="btn-roll-once">رمية</button>
+            <button type="button" class="btn btn-primary btn-sm" id="btn-roll-blitz">هجوم كامل</button>
+          </div>
+          <div class="btn-row mt-2">
+            <button type="button" class="btn btn-danger-outline btn-sm" id="btn-open-elim"><span class="ic ic-sm" data-icon="skull"></span> إقصاء لاعب</button>
+            <button type="button" class="btn btn-emerald btn-sm" id="btn-to-end">نهاية الدور</button>
+          </div>
+        </div>
+        <div id="phase-panel-2" class="panel hidden">
+          <div class="panel-title mb-2"><span class="ic" data-icon="cards"></span> نهاية الدور</div>
+          <div id="draw-question-box" style="background:rgba(9,17,24,0.72);border:1.5px solid var(--brass);border-radius:12px;padding:14px;text-align:center;">
+            <div style="font-weight:900;font-size:1.05rem;margin-bottom:10px;">هل احتليت منطقة في هذا الدور؟</div>
+            <div style="display:flex;flex-direction:column;gap:8px;">
+              <button type="button" id="btn-draw-card" class="btn btn-primary"><span class="ic" data-icon="cards"></span> نعم — اسحب بطاقة</button>
+              <button type="button" id="btn-skip-turn" class="btn btn-outline">لا — تخطي الدور</button>
+            </div>
+          </div>
+          <div id="already-drawn-box" class="hidden" style="background:rgba(38,128,77,0.18);border:1.5px solid var(--emerald);border-radius:12px;padding:14px;text-align:center;">
+            <div style="font-weight:900;color:#8cf0b4;font-size:1rem;">تم السحب</div>
+            <div class="small-muted mt-1 mb-2" id="already-drawn-desc"></div>
+            <button type="button" id="btn-next-turn" class="btn btn-emerald">الدور التالي</button>
+          </div>
+        </div>
+        <div id="hand-panel" class="panel panel-brass">
+          <div class="panel-header">
+            <div class="panel-title"><span class="ic" data-icon="cards"></span> البطاقات (<span id="hand-count">0</span>)</div>
+            <button type="button" id="btn-suggest-set" class="btn btn-gold btn-sm hidden">تحديد تلقائي</button>
+          </div>
+          <div class="tally-bar" id="tally-bar"></div>
+          <div id="smart-status-bar" class="smart-status hint"><span id="smart-status-text"></span></div>
+          <div id="hand-cards-grid" class="cards-grid"></div>
+          <div id="trade-action-bar" class="mt-2 hidden">
+            <div class="btn-row">
+              <button type="button" id="btn-trade-selected" class="btn btn-primary" disabled>تبديل</button>
+              <button type="button" id="btn-clear-selection" class="btn btn-outline btn-sm" style="flex:0.35;">إلغاء</button>
+            </div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-title"><span class="ic" data-icon="users"></span> اللاعبون</div>
+            <button type="button" class="btn btn-gold btn-sm" id="btn-open-win"><span class="ic ic-sm" data-icon="crown"></span> إعلان فائز</button>
+          </div>
+          <div id="players-status-strip" class="players-strip"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-title mb-1"><span class="ic" data-icon="log"></span> السجل</div>
+          <div id="log-feed" class="log-feed"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="screen-victory" class="hidden">
+      <div class="panel panel-brass text-center" style="padding:24px 16px;">
+        <div class="victory-crown" data-icon="crown"></div>
+        <div id="winner-name" style="font-size:2.3rem;font-weight:900;color:var(--brass-light);margin-top:4px;">---</div>
+        <div id="winner-reason" class="pill pill-gold" style="margin-top:4px;font-size:0.86rem;padding:4px 12px;">---</div>
+        <div class="divider mt-3"></div>
+        <div class="panel-title mb-2" style="justify-content:center;">المهام السرية</div>
+        <div id="victory-missions-list" class="players-strip" style="text-align:right;"></div>
+        <div class="divider mt-3"></div>
+        <div id="victory-stats" class="small-muted mb-2"></div>
+        <div class="btn-row">
+          <button type="button" class="btn btn-primary" id="btn-rematch">جيم جديد</button>
+          <button type="button" class="btn btn-outline" id="btn-victory-home">الرئيسية</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div id="overlay-card-reveal" class="overlay hidden">
+    <div class="reveal-stage">
+      <div id="reveal-card-container"></div>
+      <button type="button" id="btn-claim-revealed" class="btn btn-gold hidden" style="max-width:230px;">إضافة</button>
+    </div>
+  </div>
+  <div id="overlay-trade" class="overlay hidden">
+    <div class="modal">
+      <div class="panel-header"><div class="panel-title">تبديل البطاقات</div><button type="button" class="btn btn-outline btn-sm" data-close="overlay-trade">إغلاق</button></div>
+      <div id="trade-preview-summary" class="mb-2"></div>
+      <div id="trade-owned-section" class="mb-2"></div>
+      <div class="reinforce-total" style="margin-bottom:12px;">
+        <div><div class="small-muted" style="color:var(--ivory);">الجنود</div><div id="trade-total-breakdown" class="small-muted"></div></div>
+        <div id="trade-total-num" class="reinforce-num">4</div>
+      </div>
+      <button type="button" class="btn btn-primary" id="btn-confirm-trade">تأكيد</button>
+    </div>
+  </div>
+  <div id="overlay-eliminate" class="overlay hidden">
+    <div class="modal">
+      <div class="panel-header"><div class="panel-title"><span class="ic" data-icon="skull"></span> إقصاء لاعب</div><button type="button" class="btn btn-outline btn-sm" data-close="overlay-eliminate">إلغاء</button></div>
+      <div id="eliminate-targets-list" class="players-strip"></div>
+    </div>
+  </div>
+  <div id="overlay-win" class="overlay hidden">
+    <div class="modal">
+      <div class="panel-header"><div class="panel-title"><span class="ic" data-icon="crown"></span> إعلان الفائز</div><button type="button" class="btn btn-outline btn-sm" data-close="overlay-win">إلغاء</button></div>
+      <label class="field-label">اللاعب</label>
+      <select id="declare-winner-select" class="mb-2"></select>
+      <label class="field-label">السبب</label>
+      <select id="declare-win-reason" class="mb-2">
+        <option value="إتمام المهمة السرية">إتمام المهمة السرية</option>
+        <option value="24 منطقة">24 منطقة</option>
+        <option value="3 قارات كاملة">3 قارات كاملة</option>
+        <option value="السيطرة الكاملة">السيطرة الكاملة</option>
+        <option value="استسلام / انتهاء الوقت">استسلام / انتهاء الوقت</option>
+      </select>
+      <button type="button" class="btn btn-gold" id="btn-confirm-win">تأكيد</button>
+    </div>
+  </div>
+  <div id="overlay-menu" class="overlay hidden">
+    <div class="modal">
+      <div class="panel-header"><div class="panel-title">القائمة</div><button type="button" class="btn btn-outline btn-sm" data-close="overlay-menu">إغلاق</button></div>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <button type="button" class="btn btn-outline" id="btn-menu-win"><span class="ic ic-sm" data-icon="crown"></span> إعلان فائز</button>
+        <button type="button" class="btn btn-outline" id="btn-menu-rematch"><span class="ic ic-sm" data-icon="refresh"></span> جيم جديد</button>
+        <button type="button" class="btn btn-dark" id="btn-menu-home">الرئيسية</button>
+        <button type="button" class="btn btn-danger-outline" id="btn-menu-delete"><span class="ic ic-sm" data-icon="trash"></span> حذف الجيم</button>
+      </div>
+    </div>
+  </div>
+  <div id="overlay-fb-setup" class="overlay hidden">
+    <div class="modal">
+      <div class="panel-header"><div class="panel-title">إعداد Firebase</div><button type="button" class="btn btn-outline btn-sm" data-close="overlay-fb-setup">إغلاق</button></div>
+      <ol style="font-size:0.83rem;padding-right:18px;line-height:1.6;color:var(--steel);margin:0 0 10px;">
+        <li>افتح <code class="inline">console.firebase.google.com</code> وأنشئ مشروعاً جديداً.</li>
+        <li>Build ← Realtime Database ← Create Database ← test mode.</li>
+        <li>Project Settings ← أضف تطبيق ويب وانسخ <code class="inline">firebaseConfig</code>.</li>
+        <li>ضعه مكان <code class="inline">FIREBASE_CONFIG</code> في الكود ثم ارفعه على GitHub.</li>
+      </ol>
+      <textarea id="fb-modal-input" rows="4" dir="ltr" placeholder='{"apiKey":"...","databaseURL":"...","projectId":"..."}'></textarea>
+      <div class="btn-row mt-2">
+        <button type="button" class="btn btn-primary btn-sm" id="btn-save-fb-modal">حفظ</button>
+        <button type="button" class="btn btn-outline btn-sm" id="btn-clear-fb-modal">مسح</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+const FIREBASE_CONFIG = null;
+
+const ICONS = {
+  swords:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5"/><line x1="13" y1="19" x2="19" y2="13"/><line x1="16" y1="16" x2="20" y2="20"/><line x1="19" y1="21" x2="21" y2="19"/><polyline points="14.5 6.5 18 3 21 3 21 6 17.5 9.5"/><line x1="5" y1="14" x2="9" y2="18"/><line x1="7" y1="17" x2="4" y2="20"/><line x1="3" y1="19" x2="5" y2="21"/></svg>',
+  globe:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19"/><path d="M12 2.5a14 14 0 0 1 0 19"/><path d="M12 2.5a14 14 0 0 0 0 19"/><path d="M4.5 7.5h15M4.5 16.5h15" opacity="0.65"/></svg>',
+  shield:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 2.5 4.5 6v6c0 4.8 3.2 8.2 7.5 9.5 4.3-1.3 7.5-4.7 7.5-9.5V6L12 2.5Z"/><path d="M12 6.5v11" opacity="0.45"/></svg>',
+  star:'<svg viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.1 8.3 22 9.3 17 14.1 18.2 21 12 17.7 5.8 21 7 14.1 2 9.3 8.9 8.3 12 2"/></svg>',
+  cards:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="7" y="4" width="12" height="16" rx="2"/><path d="M5 7v11a2 2 0 0 0 2 2h9" opacity="0.65"/><line x1="10" y1="9" x2="16" y2="9"/><circle cx="13" cy="14" r="2" fill="currentColor" stroke="none"/></svg>',
+  lock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/><circle cx="12" cy="16" r="1.4" fill="currentColor"/></svg>',
+  eye:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.8-7 10-7 10 7 10 7-3.8 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>',
+  skull:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3a8 8 0 0 0-8 8c0 2.7 1.3 5 3.3 6.5V20a1 1 0 0 0 1 1h7.4a1 1 0 0 0 1-1v-2.5c2-1.5 3.3-3.8 3.3-6.5a8 8 0 0 0-8-8Z"/><circle cx="9.2" cy="11.5" r="1.4" fill="currentColor"/><circle cx="14.8" cy="11.5" r="1.4" fill="currentColor"/><line x1="10" y1="18" x2="10" y2="21"/><line x1="14" y1="18" x2="14" y2="21"/></svg>',
+  crown:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 18 2 7l5.5 4L12 4l4.5 7L22 7l-1 11H3Zm0 2h18v2H3v-2Z"/></svg>',
+  undo:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h11a6 6 0 0 1 0 12H9"/><polyline points="7 6 3 10 7 14"/></svg>',
+  soundOn:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" opacity="0.25"/><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.8 5.5a9.5 9.5 0 0 1 0 13"/></svg>',
+  soundOff:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/></svg>',
+  menu:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>',
+  back:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>',
+  chevronLeft:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>',
+  plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>',
+  minus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"/></svg>',
+  check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>',
+  close:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>',
+  users:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
+  gear:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>',
+  link:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>',
+  copy:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',
+  log:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>',
+  trash:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>',
+  refresh:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>',
+  play:'<svg viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>',
+  target:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/></svg>'
+};
+
+function hydrateIcons() {
+  document.querySelectorAll('[data-icon]').forEach(el => {
+    const name = el.getAttribute('data-icon');
+    if (ICONS[name]) el.innerHTML = ICONS[name];
+  });
+}
+
+function getUnitInner(type, fill) {
+  if (type === 'infantry') return `<g fill="${fill}"><path d="M28 8c-6 0-10.5 3.6-10.8 8.2h21.6C38.5 11.6 34 8 28 8z"/><rect x="14" y="15.5" width="28" height="3.2" rx="1.6" opacity="0.9"/><circle cx="28" cy="23.5" r="5.2"/><path d="M18 33c0-3.2 4.3-5.2 10-5.2s10 2 10 5.2v6.5h-5.2v10.5h-9.6V39.5H18V33z"/><rect x="43.5" y="13" width="3.4" height="37" rx="1.2"/><polygon points="45.2,3 48.2,13.5 42.2,13.5"/><rect x="41.5" y="34" width="7.2" height="2.6" rx="1"/><rect x="12" y="49.5" width="40" height="4" rx="2" opacity="0.85"/></g>`;
+  if (type === 'cavalry') return `<g fill="${fill}"><circle cx="29" cy="11" r="4"/><path d="M23 9.5c2-4 10-4 12 0z"/><path d="M24 16h10l2.5 9h-14z"/><line x1="34" y1="18" x2="50" y2="7" stroke="${fill}" stroke-width="2.6" stroke-linecap="round"/><path d="M48 16c-3 0-6 1.5-7.8 4l-3.6 5.2-12.6 2.2c-6 1-10.2 5.4-10.2 10.6v2.2L9 48.5h4.6l4.6-6.5h12.2l2.6 6.5h4.8l-1.8-9.8c3.6-2 6-5.5 6.8-9.8l1.6-4.2 5.6-2c1.4-.5 2-2 1.4-3.3l-1-2.2c-.6-1.1-1.6-1.2-2.4-1.2z"/><path d="M13.5 32.5c-4.2.8-6.8 4.4-7.4 8.2 2.4-1 4.4-2.5 6.2-4.6z" opacity="0.88"/><rect x="8" y="49.5" width="48" height="4" rx="2" opacity="0.85"/></g>`;
+  return `<g fill="${fill}"><path d="M10 21.5 50 11c2.2-.6 4.4.6 5 2.8.6 2.1-.6 4.2-2.7 4.8L13 30c-2.8.8-5.6-.8-6.3-3.5-.7-2.4.7-4.5 3.3-5z"/><circle cx="8" cy="26.5" r="3.4"/><rect x="46.5" y="10.2" width="3.2" height="9.4" rx="1" transform="rotate(-15 48 15)"/><path d="M16 32l24 14.5-2.6 3.5-25-15z" opacity="0.9"/><circle cx="29" cy="36" r="11.5" fill="none" stroke="${fill}" stroke-width="4.2"/><circle cx="29" cy="36" r="3.2"/><g stroke="${fill}" stroke-width="2"><line x1="29" y1="24.5" x2="29" y2="47.5"/><line x1="17.5" y1="36" x2="40.5" y2="36"/><line x1="20.8" y1="27.8" x2="37.2" y2="44.2"/><line x1="37.2" y1="27.8" x2="20.8" y2="44.2"/></g><circle cx="50" cy="46.5" r="3"/><circle cx="56" cy="46.5" r="3"/><circle cx="53" cy="41.5" r="3"/><rect x="8" y="49.5" width="50" height="4" rx="2" opacity="0.85"/></g>`;
+}
+
+function getUnitSVG(type, fill = '#f4ebd4') {
+  if (type === 'wild') return `<svg viewBox="0 0 112 80" xmlns="http://www.w3.org/2000/svg"><g fill="#f3d280"><polygon points="56,2 59,9 66,9 60.5,13.5 62.5,20 56,16 49.5,20 51.5,13.5 46,9 53,9"/><polygon points="22,14 24,19 29,19 25,22 26.5,27 22,24 17.5,27 19,22 15,19 20,19" opacity="0.85"/><polygon points="90,14 92,19 97,19 93,22 94.5,27 90,24 85.5,27 87,22 83,19 88,19" opacity="0.85"/></g><g transform="translate(2,26) scale(0.58)">${getUnitInner('infantry','#72c8f0')}</g><g transform="translate(36,20) scale(0.62)">${getUnitInner('cavalry','#f7cf73')}</g><g transform="translate(72,26) scale(0.58)">${getUnitInner('artillery','#f06d69')}</g><rect x="10" y="66" width="92" height="4" rx="2" fill="#f3d280" opacity="0.9"/></svg>`;
+  return `<svg viewBox="0 0 64 56" xmlns="http://www.w3.org/2000/svg">${getUnitInner(type, fill)}</svg>`;
+}
+
+const CONTINENT_SILHOUETTES = {
+  na:'<path d="M12,18 L34,10 L58,14 L76,12 L90,26 L78,38 L84,48 L70,58 L54,68 L48,80 L58,90 L44,92 L34,76 L26,56 L18,38 Z"/>',
+  sa:'<path d="M36,8 L56,8 L72,22 L76,40 L64,62 L52,82 L44,94 L34,88 L32,66 L26,44 L24,24 Z"/>',
+  eu:'<path d="M22,22 L42,10 L68,14 L82,30 L78,52 L88,68 L74,78 L58,72 L46,84 L32,76 L20,66 L14,48 L26,38 Z"/>',
+  af:'<path d="M16,18 L42,12 L68,18 L80,36 L88,52 L74,70 L60,92 L46,92 L38,72 L34,54 L14,46 L10,30 Z"/>',
+  as:'<path d="M10,24 L30,12 L62,10 L92,18 L96,34 L82,50 L72,68 L58,82 L44,74 L32,84 L20,70 L10,56 L16,38 Z"/>',
+  au:'<path d="M16,44 L44,24 L74,26 L92,48 L88,74 L64,84 L40,76 L18,68 Z"/><path d="M20,16 L46,12 L50,20 L22,22 Z" opacity="0.8"/>'
+};
+
+const TERRITORY_PINS = {
+  alaska:[20,26], nw_terr:[40,26], greenland:[74,20], alberta:[38,44], ontario:[55,44], quebec:[72,46], west_us:[36,60], east_us:[58,58], cent_am:[48,80],
+  venezuela:[46,20], peru:[36,44], brazil:[62,40], argentina:[44,76],
+  iceland:[24,20], scand:[48,22], ukraine:[76,42], uk:[26,46], n_eu:[48,46], w_eu:[28,66], s_eu:[54,68],
+  n_af:[28,32], egypt:[60,26], e_af:[70,48], congo:[46,56], s_af:[54,80], madagascar:[80,68],
+  ural:[28,28], siberia:[48,24], yakutsk:[68,20], kamchatka:[86,26], irkutsk:[64,38], mongolia:[62,50], afghan:[32,46], china:[58,60], japan:[86,52], mid_east:[20,60], india:[44,70], siam:[64,74],
+  indonesia:[28,18], new_guinea:[52,18], w_au:[34,56], e_au:[70,56]
+};
+
+function getContinentMapSVG(contId, color, terrId) {
+  const path = CONTINENT_SILHOUETTES[contId] || CONTINENT_SILHOUETTES.as;
+  const pin = TERRITORY_PINS[terrId] || [52,50];
+  return `<svg viewBox="0 0 104 100" xmlns="http://www.w3.org/2000/svg"><g fill="${color}" stroke="#0c1620" stroke-width="3.5" stroke-linejoin="round">${path}</g><circle cx="${pin[0]}" cy="${pin[1]}" r="8.5" fill="rgba(243,210,128,0.42)"/><circle cx="${pin[0]}" cy="${pin[1]}" r="4.5" fill="#fff7e2" stroke="#851512" stroke-width="2"/></svg>`;
+}
+
+function renderDieSVG(value, isAttacker) {
+  const pips = { 1:[[50,50]], 2:[[28,28],[72,72]], 3:[[28,28],[50,50],[72,72]], 4:[[28,28],[72,28],[28,72],[72,72]], 5:[[28,28],[72,28],[50,50],[28,72],[72,72]], 6:[[28,24],[72,24],[28,50],[72,50],[28,76],[72,76]] };
+  const bg = isAttacker ? '#c92622' : '#f2ead6';
+  const stroke = isAttacker ? '#ff9d99' : '#8a6620';
+  const dot = isAttacker ? '#fff7e8' : '#18222c';
+  const dots = (pips[value] || pips[1]).map(([cx,cy]) => `<circle cx="${cx}" cy="${cy}" r="9.5" fill="${dot}"/>`).join('');
+  return `<svg class="die-svg die-rolling" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><rect x="4" y="4" width="92" height="92" rx="18" fill="${bg}" stroke="${stroke}" stroke-width="5"/><rect x="10" y="10" width="80" height="80" rx="14" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="2"/>${dots}</svg>`;
+}
+
+const CONTINENTS = [
+  { id:'na', name:'أمريكا الشمالية', bonus:5, color:'#d9b13a', count:9 },
+  { id:'sa', name:'أمريكا الجنوبية', bonus:2, color:'#d97834', count:4 },
+  { id:'eu', name:'أوروبا', bonus:5, color:'#557eb5', count:7 },
+  { id:'af', name:'أفريقيا', bonus:3, color:'#bf5c43', count:6 },
+  { id:'as', name:'آسيا', bonus:7, color:'#759c4d', count:12 },
+  { id:'au', name:'أستراليا', bonus:2, color:'#8f6ba0', count:4 }
+];
+const CONTINENT_MAP = Object.fromEntries(CONTINENTS.map(c => [c.id, c]));
+
+const TERRITORIES = [
+  { id:'alaska', name:'ألاسكا', continent:'na', icon:'infantry' },
+  { id:'nw_terr', name:'الإقليم الشمالي الغربي', continent:'na', icon:'artillery' },
+  { id:'greenland', name:'جرينلاند', continent:'na', icon:'cavalry' },
+  { id:'alberta', name:'ألبرتا', continent:'na', icon:'infantry' },
+  { id:'ontario', name:'أونتاريو', continent:'na', icon:'cavalry' },
+  { id:'quebec', name:'كيبيك', continent:'na', icon:'artillery' },
+  { id:'west_us', name:'غرب الولايات المتحدة', continent:'na', icon:'infantry' },
+  { id:'east_us', name:'شرق الولايات المتحدة', continent:'na', icon:'artillery' },
+  { id:'cent_am', name:'أمريكا الوسطى', continent:'na', icon:'cavalry' },
+  { id:'venezuela', name:'فنزويلا', continent:'sa', icon:'artillery' },
+  { id:'peru', name:'بيرو', continent:'sa', icon:'cavalry' },
+  { id:'brazil', name:'البرازيل', continent:'sa', icon:'artillery' },
+  { id:'argentina', name:'الأرجنتين', continent:'sa', icon:'infantry' },
+  { id:'iceland', name:'آيسلندا', continent:'eu', icon:'infantry' },
+  { id:'scand', name:'إسكندنافيا', continent:'eu', icon:'artillery' },
+  { id:'ukraine', name:'أوكرانيا', continent:'eu', icon:'artillery' },
+  { id:'uk', name:'بريطانيا العظمى', continent:'eu', icon:'cavalry' },
+  { id:'n_eu', name:'شمال أوروبا', continent:'eu', icon:'cavalry' },
+  { id:'w_eu', name:'غرب أوروبا', continent:'eu', icon:'infantry' },
+  { id:'s_eu', name:'جنوب أوروبا', continent:'eu', icon:'cavalry' },
+  { id:'n_af', name:'شمال أفريقيا', continent:'af', icon:'infantry' },
+  { id:'egypt', name:'مصر', continent:'af', icon:'infantry' },
+  { id:'e_af', name:'شرق أفريقيا', continent:'af', icon:'artillery' },
+  { id:'congo', name:'الكونغو', continent:'af', icon:'cavalry' },
+  { id:'s_af', name:'جنوب أفريقيا', continent:'af', icon:'artillery' },
+  { id:'madagascar', name:'مدغشقر', continent:'af', icon:'infantry' },
+  { id:'ural', name:'الأورال', continent:'as', icon:'cavalry' },
+  { id:'siberia', name:'سيبيريا', continent:'as', icon:'artillery' },
+  { id:'yakutsk', name:'ياكوتسك', continent:'as', icon:'cavalry' },
+  { id:'kamchatka', name:'كامشاتكا', continent:'as', icon:'cavalry' },
+  { id:'irkutsk', name:'إيركوتسك', continent:'as', icon:'infantry' },
+  { id:'mongolia', name:'منغوليا', continent:'as', icon:'artillery' },
+  { id:'afghan', name:'أفغانستان', continent:'as', icon:'infantry' },
+  { id:'china', name:'الصين', continent:'as', icon:'cavalry' },
+  { id:'japan', name:'اليابان', continent:'as', icon:'infantry' },
+  { id:'mid_east', name:'الشرق الأوسط', continent:'as', icon:'artillery' },
+  { id:'india', name:'الهند', continent:'as', icon:'infantry' },
+  { id:'siam', name:'سيام', continent:'as', icon:'artillery' },
+  { id:'indonesia', name:'إندونيسيا', continent:'au', icon:'cavalry' },
+  { id:'new_guinea', name:'غينيا الجديدة', continent:'au', icon:'cavalry' },
+  { id:'w_au', name:'غرب أستراليا', continent:'au', icon:'artillery' },
+  { id:'e_au', name:'شرق أستراليا', continent:'au', icon:'infantry' }
+];
+
+const PLAYER_COLORS = [
+  { id:'purple', name:'بنفسجي', hex:'#8142a8' },
+  { id:'red', name:'أحمر', hex:'#c92622' },
+  { id:'blue', name:'أزرق', hex:'#2269bd' },
+  { id:'green', name:'أخضر', hex:'#288246' },
+  { id:'yellow', name:'أصفر', hex:'#c99714' },
+  { id:'black', name:'أسود', hex:'#313a42' },
+  { id:'orange', name:'برتقالي', hex:'#d9671c' }
+];
+
+const ICON_LABELS = { infantry:'جندي', cavalry:'فارس', artillery:'مدفع', wild:'جوكر' };
+const UNIT_PIPS = { infantry:1, cavalry:2, artillery:3 };
+const STARTING_TROOPS = { 2:40, 3:35, 4:30, 5:25, 6:20 };
+const KEY_LOCAL = 'risk_ar_local_v2', KEY_FB = 'risk_ar_fb_v2', KEY_SESSION = 'risk_ar_session_v2', KEY_SOUND = 'risk_ar_sound_v2';
+
+function lsGet(k) { try { return localStorage.getItem(k); } catch { return null; } }
+function lsSet(k, v) { try { localStorage.setItem(k, v); } catch {} }
+function lsDel(k) { try { localStorage.removeItem(k); } catch {} }
+
+let soundEnabled = lsGet(KEY_SOUND) !== '0';
+let audioCtx = null;
+function ensureAudio() {
+  if (!soundEnabled) return null;
+  try {
+    if (!audioCtx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) audioCtx = new AC(); }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+  } catch {}
+  return audioCtx;
+}
+function playTone(freq, dur = 0.12, type = 'triangle', vol = 0.12, delay = 0) {
+  const ctx = ensureAudio(); if (!ctx) return;
+  try {
+    const t = ctx.currentTime + delay, osc = ctx.createOscillator(), gain = ctx.createGain();
+    osc.type = type; osc.frequency.setValueAtTime(freq, t);
+    gain.gain.setValueAtTime(0.0001, t); gain.gain.exponentialRampToValueAtTime(vol, t + 0.015); gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    osc.connect(gain); gain.connect(ctx.destination); osc.start(t); osc.stop(t + dur + 0.02);
+  } catch {}
+}
+function sfxCardFlip() { playTone(320,0.07,'sine',0.1,0); playTone(560,0.1,'triangle',0.12,0.09); playTone(780,0.18,'triangle',0.12,0.48); }
+function sfxTrade() { [523,659,784,1046].forEach((f,i) => playTone(f,0.2,'triangle',0.12,i*0.075)); }
+function sfxDice() { for (let i = 0; i < 4; i++) playTone(160+Math.random()*190,0.04,'square',0.05,i*0.05); }
+function sfxWarn() { playTone(290,0.12,'sawtooth',0.08,0); playTone(230,0.18,'sawtooth',0.08,0.14); }
+function sfxWin() { [523,659,784,659,1046].forEach((f,i) => playTone(f,i===4?0.42:0.16,'triangle',0.15,i*0.11)); }
+function toggleSound() { soundEnabled = !soundEnabled; lsSet(KEY_SOUND, soundEnabled ? '1' : '0'); updateSoundUI(); }
+function updateSoundUI() { const b = document.getElementById('btn-sound'); if (b) b.innerHTML = `<span class="ic ic-sm">${soundEnabled ? ICONS.soundOn : ICONS.soundOff}</span>`; }
+
+let appMode = 'home', gameState = null, undoStack = [];
+let localSetupPlayers = [
+  { id:'p1', name:'اللاعب 1', color:'purple' },
+  { id:'p2', name:'اللاعب 2', color:'red' },
+  { id:'p3', name:'اللاعب 3', color:'blue' },
+  { id:'p4', name:'اللاعب 4', color:'green' }
+];
+let selectedCardIds = [], missionRevealed = false, curtainLocked = true, activeCalcTerritories = 12, activeCalcContinents = [], timerInterval = null;
+let fbDb = null, onlineRoomCode = null, onlinePlayerId = null, onlineSelectedColor = 'purple', onlineIsHost = false, onlineRoomRef = null, onlineLobbyPlayers = {};
+
+function shuffle(arr) { const a = [...arr]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function getColorHex(id) { return (PLAYER_COLORS.find(c => c.id === id) || PLAYER_COLORS[0]).hex; }
+function getColorName(id) { return (PLAYER_COLORS.find(c => c.id === id) || PLAYER_COLORS[0]).name; }
+function escapeHtml(s) { return String(s ?? '').replace(/[&<>"']/g, ch => ({ '&':'&','<':'<','>':'>','"':'"',"'":''' }[ch])); }
+function toast(msg) {
+  const c = document.getElementById('toast-container'), el = document.createElement('div');
+  el.className = 'toast'; el.textContent = msg; c.appendChild(el);
+  setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity 0.25s'; setTimeout(() => el.remove(), 260); }, 2500);
+}
+function nowTimeStr() { const d = new Date(); return String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0'); }
+function normalizeGameState(s) {
+  if (!s) return s;
+  s.players = Array.isArray(s.players) ? s.players : Object.values(s.players || {});
+  s.players.forEach(p => { p.cards = Array.isArray(p.cards) ? p.cards : Object.values(p.cards || {}); if (!p.mission) p.mission = { text:'—', targetPlayerId:null, converted:false }; });
+  s.deck = Array.isArray(s.deck) ? s.deck : Object.values(s.deck || {});
+  s.discard = Array.isArray(s.discard) ? s.discard : Object.values(s.discard || {});
+  s.logs = Array.isArray(s.logs) ? s.logs : Object.values(s.logs || {});
+  s.options = s.options || { winMode:'missions', tradeMode:'escalating', ownedBonus:'once', elimLimit:6, timerMins:0 };
+  return s;
+}
+function addLog(text, state = gameState) { state.logs = state.logs || []; state.logs.unshift({ text, time:nowTimeStr() }); if (state.logs.length > 60) state.logs.length = 60; }
+
+function buildFreshDeck() {
+  const cards = TERRITORIES.map(t => ({ id:t.id, name:t.name, continent:t.continent, icon:t.icon }));
+  cards.push({ id:'wild_1', name:'جوكر', continent:'wild', icon:'wild' });
+  cards.push({ id:'wild_2', name:'جوكر', continent:'wild', icon:'wild' });
+  return shuffle(cards);
+}
+function getNextSetValue(setsTraded, mode = 'escalating') {
+  if (mode === 'fixed') return 6;
+  if (mode === 'linear') return 4 + setsTraded;
+  const tbl = [4,6,8,10,12,15];
+  return setsTraded < tbl.length ? tbl[setsTraded] : 15 + (setsTraded - 5) * 5;
+}
+function isValidSet(cards) {
+  if (!cards || cards.length !== 3) return false;
+  if (cards.some(c => c.icon === 'wild')) return true;
+  const u = new Set(cards.map(c => c.icon)).size;
+  return u === 1 || u === 3;
+}
+function findBestSet(hand) {
+  if (!hand || hand.length < 3) return null;
+  let best = null, bestScore = -9999;
+  for (let i = 0; i < hand.length - 2; i++) {
+    for (let j = i + 1; j < hand.length - 1; j++) {
+      for (let k = j + 1; k < hand.length; k++) {
+        const combo = [hand[i], hand[j], hand[k]];
+        if (!isValidSet(combo)) continue;
+        const wilds = combo.filter(c => c.icon === 'wild').length;
+        const score = -wilds * 100 + (new Set(combo.map(c => c.icon)).size === 1 ? 10 : 5);
+        if (score > bestScore) { bestScore = score; best = combo.map(c => c.id); }
+      }
+    }
+  }
+  return best;
+}
+function getAlmostHint(hand) {
+  if (!hand || hand.length === 0) return 'لا توجد بطاقات';
+  if (hand.length === 1) return 'ينقصك بطاقتان';
+  const needed = [];
+  for (const ic of ['infantry','cavalry','artillery']) { if (findBestSet([...hand, { id:'_t', icon:ic }])) needed.push(ICON_LABELS[ic]); }
+  if (needed.length === 3) return 'ينقصك أي بطاقة';
+  if (needed.length > 0) return 'ينقصك: ' + needed.join(' أو ') + ' أو جوكر';
+  return 'واصل السحب';
+}
+function generateMissions(players, winMode) {
+  if (winMode === '24territories') return players.map(() => ({ text:'احتل 24 منطقة', targetPlayerId:null, converted:false }));
+  if (winMode === '3continents') return players.map(() => ({ text:'السيطرة على 3 قارات كاملة', targetPlayerId:null, converted:false }));
+  if (winMode === 'world' || players.length < 3) return players.map(() => ({ text:'السيطرة الكاملة على العالم', targetPlayerId:null, converted:false }));
+  const base = [
+    { text:'أوروبا + أستراليا + قارة ثالثة من اختيارك', targetPlayerId:null, converted:false },
+    { text:'أوروبا + أمريكا الجنوبية + قارة ثالثة من اختيارك', targetPlayerId:null, converted:false },
+    { text:'أمريكا الشمالية + أفريقيا', targetPlayerId:null, converted:false },
+    { text:'أمريكا الشمالية + أستراليا', targetPlayerId:null, converted:false },
+    { text:'آسيا + أمريكا الجنوبية', targetPlayerId:null, converted:false },
+    { text:'آسيا + أفريقيا', targetPlayerId:null, converted:false },
+    { text:'احتل 24 منطقة', targetPlayerId:null, converted:false },
+    { text:'احتل 18 منطقة (جنديان على الأقل في كل منطقة)', targetPlayerId:null, converted:false }
+  ];
+  const elim = players.map(p => ({ text:`اقضِ على ${p.name} (${getColorName(p.color)})`, targetPlayerId:p.id, converted:false }));
+  const pool = shuffle([...base, ...elim]), used = new Set();
+  return players.map(p => {
+    let idx = pool.findIndex((m, i) => !used.has(i) && m.targetPlayerId !== p.id);
+    if (idx === -1) idx = 0;
+    used.add(idx); return { ...pool[idx] };
+  });
+}
+
+function showScreen(id) { ['screen-home','screen-local-setup','screen-online','screen-game','screen-victory'].forEach(s => document.getElementById(s).classList.toggle('hidden', s !== id)); }
+function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+function goHome() { checkSavedGame(); showScreen('screen-home'); }
+function goHomeClean() { stopTimer(); detachOnlineListener(); gameState = null; appMode = 'home'; checkSavedGame(); showScreen('screen-home'); }
+function exitToHome() { if (appMode === 'local' && gameState) saveLocalState(); stopTimer(); detachOnlineListener(); checkSavedGame(); showScreen('screen-home'); }
+function saveLocalState() { if (appMode === 'local' && gameState) lsSet(KEY_LOCAL, JSON.stringify(gameState)); }
+function checkSavedGame() {
+  const box = document.getElementById('resume-box');
+  try {
+    const raw = lsGet(KEY_LOCAL); if (!raw) { box.classList.add('hidden'); return; }
+    const saved = JSON.parse(raw); if (!saved || saved.finished) { box.classList.add('hidden'); return; }
+    const active = saved.players[saved.currentTurnIdx];
+    document.getElementById('resume-summary').textContent = `${active ? active.name : '—'} • ${saved.players.length} لاعبين`;
+    box.classList.remove('hidden');
+  } catch { box.classList.add('hidden'); }
+}
+function discardSavedGame() { lsDel(KEY_LOCAL); checkSavedGame(); }
+function resumeLocalGame() {
+  try {
+    const saved = JSON.parse(lsGet(KEY_LOCAL)); if (!saved) return;
+    appMode = 'local'; gameState = normalizeGameState(saved);
+    undoStack = []; curtainLocked = true; missionRevealed = false; selectedCardIds = [];
+    showScreen('screen-game'); startTimerIfActive(); renderGame();
+  } catch { toast('تعذر الاستكمال'); }
+}
+function pushUndo() { if (!gameState) return; undoStack.push(JSON.parse(JSON.stringify(gameState))); if (undoStack.length > 8) undoStack.shift(); }
+function undoLastAction() {
+  if (appMode === 'online' && !isMyTurn()) { toast('التراجع في دورك فقط'); return; }
+  if (!undoStack.length) { toast('لا يوجد تراجع'); return; }
+  gameState = undoStack.pop(); selectedCardIds = []; missionRevealed = false; syncGameState(); renderGame();
+}
+
+function openLocalSetup() { appMode = 'local'; renderLocalSetupPlayers(); showScreen('screen-local-setup'); }
+function renderLocalSetupPlayers() {
+  const container = document.getElementById('local-players-list'); container.innerHTML = '';
+  const n = localSetupPlayers.length;
+  document.getElementById('starting-troops-pill').textContent = `${STARTING_TROOPS[n] || 20} جندي`;
+  document.getElementById('add-player-btn').disabled = n >= 6;
+  document.getElementById('two-player-note').classList.toggle('hidden', n !== 2);
+  localSetupPlayers.forEach((p, idx) => {
+    const row = document.createElement('div'); row.className = 'player-setup-row';
+    const cBtn = document.createElement('button'); cBtn.type = 'button'; cBtn.className = 'color-btn'; cBtn.style.background = getColorHex(p.color);
+    cBtn.addEventListener('click', () => cyclePlayerColor(idx));
+    const inp = document.createElement('input'); inp.type = 'text'; inp.value = p.name; inp.maxLength = 18; inp.placeholder = 'الاسم';
+    inp.addEventListener('input', () => { localSetupPlayers[idx].name = inp.value; });
+    const lbl = document.createElement('span'); lbl.className = 'small-muted'; lbl.style.whiteSpace = 'nowrap'; lbl.textContent = getColorName(p.color);
+    const rmBtn = document.createElement('button'); rmBtn.type = 'button'; rmBtn.className = 'btn btn-outline btn-icon'; rmBtn.disabled = n <= 2;
+    rmBtn.innerHTML = `<span class="ic ic-sm">${ICONS.close}</span>`;
+    rmBtn.addEventListener('click', () => removeLocalPlayer(idx));
+    row.append(cBtn, inp, lbl, rmBtn); container.appendChild(row);
+  });
+}
+function cyclePlayerColor(idx) {
+  const taken = new Set(localSetupPlayers.map((p, i) => i === idx ? null : p.color));
+  const cur = PLAYER_COLORS.findIndex(c => c.id === localSetupPlayers[idx].color);
+  for (let s = 1; s <= PLAYER_COLORS.length; s++) { const next = PLAYER_COLORS[(cur + s) % PLAYER_COLORS.length]; if (!taken.has(next.id)) { localSetupPlayers[idx].color = next.id; break; } }
+  renderLocalSetupPlayers();
+}
+function addLocalPlayer() {
+  if (localSetupPlayers.length >= 6) return;
+  const taken = new Set(localSetupPlayers.map(p => p.color));
+  const free = (PLAYER_COLORS.find(c => !taken.has(c.id)) || PLAYER_COLORS[0]).id;
+  localSetupPlayers.push({ id:'p'+Math.random().toString(36).slice(2,7), name:`اللاعب ${localSetupPlayers.length+1}`, color:free });
+  renderLocalSetupPlayers();
+}
+function removeLocalPlayer(idx) { if (localSetupPlayers.length <= 2) return; localSetupPlayers.splice(idx, 1); renderLocalSetupPlayers(); }
+
+function createInitialGameState(playersList, options) {
+  const missions = generateMissions(playersList, options.winMode), deck = buildFreshDeck();
+  const players = playersList.map((p, i) => ({ id:p.id, name:(p.name||`اللاعب ${i+1}`).trim(), color:p.color, cards:[], mission:missions[i], eliminated:false }));
+  const timerMins = parseInt(options.timerMins || 0, 10);
+  const state = {
+    mode:options.mode||'local', players, deck, discard:[], setsTraded:0, currentTurnIdx:0, phase:0,
+    drawnThisTurn:false, lastDrawnName:'', forcedTradeMidTurn:false, bonusFromTradeThisTurn:0,
+    options:{ winMode:options.winMode, tradeMode:options.tradeMode, ownedBonus:options.ownedBonus||'once', elimLimit:parseInt(options.elimLimit||6,10), timerMins },
+    endTimestamp: timerMins > 0 ? Date.now() + timerMins * 60000 : null,
+    finished:false, winnerId:null, winReason:'', turnNumber:1, logs:[]
+  };
+  addLog(`بداية اللعبة (${players.length} لاعبين — ${STARTING_TROOPS[players.length]||20} جندي)`, state);
+  return state;
+}
+
+function startLocalGame() {
+  ensureAudio();
+  const list = localSetupPlayers.map((p, i) => ({ id:p.id, name:(p.name||`اللاعب ${i+1}`).trim(), color:p.color }));
+  const options = {
+    mode:'local', winMode:document.getElementById('opt-win-mode').value, tradeMode:document.getElementById('opt-trade-mode').value,
+    ownedBonus:document.getElementById('opt-owned-bonus').value, elimLimit:document.getElementById('opt-elim-limit').value, timerMins:document.getElementById('opt-timer').value
+  };
+  gameState = createInitialGameState(list, options);
+  undoStack = []; selectedCardIds = []; missionRevealed = false; curtainLocked = true;
+  activeCalcTerritories = Math.max(4, Math.floor(42 / list.length)); activeCalcContinents = [];
+  saveLocalState(); showScreen('screen-game'); startTimerIfActive(); renderGame();
+}
+
+function getActiveFirebaseConfig() {
+  if (FIREBASE_CONFIG && FIREBASE_CONFIG.databaseURL) return FIREBASE_CONFIG;
+  try { const raw = lsGet(KEY_FB); if (raw) { const p = JSON.parse(raw); if (p && p.databaseURL) return p; } } catch {}
+  return null;
+}
+function initFirebaseIfNeeded() {
+  if (fbDb) return true;
+  const cfg = getActiveFirebaseConfig();
+  if (!cfg || typeof window.firebase === 'undefined') return false;
+  try { if (!window.firebase.apps.length) window.firebase.initializeApp(cfg); fbDb = window.firebase.database(); return true; }
+  catch { toast('خطأ في إعدادات Firebase'); return false; }
+}
+function parseFlexibleFirebaseConfig(text) {
+  let c = text.trim(); const m = c.match(/\{[\s\S]*\}/); if (m) c = m[0];
+  try { return JSON.parse(c); } catch {
+    const j = c.replace(/([{,]\s*)([a-zA-Z0-9_]+)\s*:/g, '$1"$2":').replace(/'/g, '"').replace(/,\s*([}\]])/g, '$1');
+    return JSON.parse(j);
+  }
+}
+function saveFirebaseConfig(inputId, closeId) {
+  try {
+    const cfg = parseFlexibleFirebaseConfig(document.getElementById(inputId).value);
+    if (!cfg.databaseURL) throw new Error('missing');
+    lsSet(KEY_FB, JSON.stringify(cfg)); fbDb = null;
+    if (closeId) closeModal(closeId);
+    toast('تم تفعيل Firebase'); openOnlineEntry();
+  } catch { toast('تحقق من صيغة firebaseConfig'); }
+}
+function openOnlineEntry() {
+  appMode = 'online'; showScreen('screen-online'); renderOnlineColorPalette();
+  const ready = initFirebaseIfNeeded();
+  document.getElementById('online-config-needed').classList.toggle('hidden', ready);
+  document.getElementById('online-entry').classList.toggle('hidden', !ready);
+  document.getElementById('online-lobby').classList.add('hidden');
+  if (!ready) return;
+  const params = new URLSearchParams(window.location.search), urlRoom = params.get('room');
+  if (urlRoom) { document.getElementById('join-room-code').value = urlRoom; return; }
+  try {
+    const sess = JSON.parse(lsGet(KEY_SESSION));
+    if (sess && sess.room && sess.playerId) {
+      fbDb.ref(`rooms/${sess.room}`).once('value').then(snap => {
+        const v = snap.val();
+        if (v && v.lobby && v.lobby[sess.playerId]) { onlineRoomCode = sess.room; onlinePlayerId = sess.playerId; onlineIsHost = v.hostId === sess.playerId; attachToOnlineRoom(sess.room); }
+      }).catch(() => {});
+    }
+  } catch {}
+}
+function renderOnlineColorPalette() {
+  const wrap = document.getElementById('online-color-palette'); wrap.innerHTML = '';
+  PLAYER_COLORS.forEach(c => {
+    const btn = document.createElement('button'); btn.type = 'button';
+    btn.className = 'color-swatch' + (onlineSelectedColor === c.id ? ' selected' : '');
+    btn.style.background = c.hex; btn.title = c.name;
+    btn.addEventListener('click', () => { onlineSelectedColor = c.id; renderOnlineColorPalette(); });
+    wrap.appendChild(btn);
+  });
+}
+function newPlayerId() { return 'u_' + Math.random().toString(36).slice(2, 9); }
+function createOnlineRoom() {
+  if (!initFirebaseIfNeeded()) return;
+  const name = (document.getElementById('online-player-name').value || 'المضيف').trim();
+  onlinePlayerId = newPlayerId(); onlineRoomCode = String(Math.floor(1000 + Math.random() * 9000)); onlineIsHost = true;
+  fbDb.ref(`rooms/${onlineRoomCode}`).set({
+    hostId:onlinePlayerId, status:'lobby', createdAt:Date.now(),
+    lobby:{ [onlinePlayerId]:{ id:onlinePlayerId, name, color:onlineSelectedColor, joinedAt:Date.now() } }
+  }).then(() => { lsSet(KEY_SESSION, JSON.stringify({ room:onlineRoomCode, playerId:onlinePlayerId })); attachToOnlineRoom(onlineRoomCode); })
+    .catch(() => toast('تعذر الاتصال بـ Firebase'));
+}
+function joinOnlineRoom() {
+  if (!initFirebaseIfNeeded()) return;
+  const code = (document.getElementById('join-room-code').value || '').trim();
+  const name = (document.getElementById('online-player-name').value || 'لاعب').trim();
+  if (code.length < 4) { toast('اكتب رمز الغرفة'); return; }
+  fbDb.ref(`rooms/${code}`).once('value').then(snap => {
+    const v = snap.val(); if (!v) { toast('الغرفة غير موجودة'); return; }
+    const lobby = v.lobby || {};
+    if (v.status === 'playing' && !(onlinePlayerId && lobby[onlinePlayerId])) { toast('اللعبة بدأت'); return; }
+    if (Object.keys(lobby).length >= 6) { toast('الغرفة ممتلئة'); return; }
+    const taken = new Set(Object.values(lobby).map(p => p.color));
+    let color = onlineSelectedColor;
+    if (taken.has(color)) { const f = PLAYER_COLORS.find(c => !taken.has(c.id)); if (f) color = f.id; }
+    onlinePlayerId = newPlayerId(); onlineRoomCode = code; onlineIsHost = v.hostId === onlinePlayerId;
+    return fbDb.ref(`rooms/${code}/lobby/${onlinePlayerId}`).set({ id:onlinePlayerId, name, color, joinedAt:Date.now() })
+      .then(() => { lsSet(KEY_SESSION, JSON.stringify({ room:code, playerId:onlinePlayerId })); attachToOnlineRoom(code); });
+  }).catch(() => toast('تعذر الدخول'));
+}
+function attachToOnlineRoom(code) {
+  detachOnlineListener();
+  document.getElementById('online-entry').classList.add('hidden');
+  document.getElementById('online-lobby').classList.remove('hidden');
+  document.getElementById('lobby-room-code').textContent = code;
+  const box = document.getElementById('qr-box'); box.innerHTML = '';
+  const url = `${window.location.origin}${window.location.pathname}?room=${code}`;
+  if (typeof window.QRCode !== 'undefined') new window.QRCode(box, { text:url, width:146, height:146, colorDark:'#101d28', colorLight:'#ffffff' });
+  else box.innerHTML = `<div style="color:#101d28;font-weight:800;padding:8px;">${code}</div>`;
+  onlineRoomRef = fbDb.ref(`rooms/${code}`);
+  onlineRoomRef.on('value', snap => {
+    const data = snap.val(); if (!data) return;
+    onlineIsHost = data.hostId === onlinePlayerId; onlineLobbyPlayers = data.lobby || {};
+    if (data.status === 'lobby') {
+      showScreen('screen-online'); document.getElementById('online-entry').classList.add('hidden'); document.getElementById('online-lobby').classList.remove('hidden');
+      renderLobby(onlineLobbyPlayers);
+    } else if (data.status === 'playing' && data.game) {
+      const prev = gameState ? gameState.currentTurnIdx : -1;
+      gameState = normalizeGameState(data.game);
+      if (prev !== gameState.currentTurnIdx) { selectedCardIds = []; missionRevealed = false; }
+      if (gameState.finished) showVictoryScreen(); else { showScreen('screen-game'); startTimerIfActive(); renderGame(); }
+    }
+  });
+}
+function detachOnlineListener() { if (onlineRoomRef) { onlineRoomRef.off(); onlineRoomRef = null; } }
+function leaveOnlineToHome() { detachOnlineListener(); lsDel(KEY_SESSION); onlineRoomCode = null; goHome(); }
+function renderLobby(lobby) {
+  const list = Object.values(lobby).sort((a,b) => (a.joinedAt||0) - (b.joinedAt||0));
+  document.getElementById('lobby-count').textContent = list.length;
+  document.getElementById('lobby-troops-pill').textContent = list.length >= 2 ? `${STARTING_TROOPS[list.length]||20} جندي` : '--';
+  document.getElementById('lobby-players-list').innerHTML = list.map((p,i) => `<div class="player-row ${p.id===onlinePlayerId?'active':''}"><div style="display:flex;align-items:center;gap:8px;"><span class="p-dot" style="background:${getColorHex(p.color)};"></span><span>${escapeHtml(p.name)}</span>${i===0?`<span class="ic ic-sm" style="color:var(--brass-light);">${ICONS.crown}</span>`:''}</div><span class="pill">${getColorName(p.color)}</span></div>`).join('');
+  document.getElementById('host-controls').classList.toggle('hidden', !onlineIsHost);
+  document.getElementById('guest-waiting').classList.toggle('hidden', onlineIsHost);
+  const btn = document.getElementById('host-start-btn'); if (btn) btn.disabled = list.length < 2;
+}
+function hostStartOnlineGame() {
+  if (!onlineIsHost || !fbDb) return;
+  const list = Object.values(onlineLobbyPlayers).sort((a,b) => (a.joinedAt||0) - (b.joinedAt||0));
+  if (list.length < 2) { toast('لازم لاعبين على الأقل'); return; }
+  const options = { mode:'online', winMode:document.getElementById('on-opt-win-mode').value, tradeMode:document.getElementById('on-opt-trade-mode').value, ownedBonus:'once', elimLimit:6, timerMins:document.getElementById('on-opt-timer').value };
+  fbDb.ref(`rooms/${onlineRoomCode}`).update({ status:'playing', game:createInitialGameState(list, options) });
+}
+function copyText(text, label) {
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(() => toast(label)).catch(() => fallbackCopy(text, label));
+  else fallbackCopy(text, label);
+}
+function fallbackCopy(text, label) {
+  const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select();
+  try { document.execCommand('copy'); toast(label); } catch { toast(text); } ta.remove();
+}
+function syncGameState() {
+  if (!gameState) return;
+  if (appMode === 'local') saveLocalState();
+  else if (appMode === 'online' && fbDb && onlineRoomCode) fbDb.ref(`rooms/${onlineRoomCode}/game`).set(gameState).catch(() => toast('تحقق من الاتصال'));
+}
+
+function getActivePlayer() { return gameState.players[gameState.currentTurnIdx]; }
+function getViewingPlayer() { return appMode === 'online' ? (gameState.players.find(p => p.id === onlinePlayerId) || getActivePlayer()) : getActivePlayer(); }
+function isMyTurn() { return appMode === 'local' ? true : getActivePlayer().id === onlinePlayerId; }
+function mustTradeNow(p) {
+  if (!p || p.eliminated) return false;
+  if (appMode === 'online' && p.id !== getActivePlayer().id) return false;
+  return (gameState.phase === 0 && p.cards.length >= 5) || (gameState.forcedTradeMidTurn && p.cards.length >= 5);
+}
+
+function renderGame() {
+  if (!gameState) return; normalizeGameState(gameState);
+  if (gameState.finished) { showVictoryScreen(); return; }
+  updateSoundUI();
+  const active = getActivePlayer(), viewer = getViewingPlayer(), myTurn = isMyTurn();
+  const nextVal = getNextSetValue(gameState.setsTraded, gameState.options.tradeMode);
+  document.getElementById('stat-next-set').textContent = `البدل: ${nextVal}`;
+  document.getElementById('stat-deck').textContent = `الكومة: ${gameState.deck.length}`;
+  document.getElementById('btn-undo').disabled = undoStack.length === 0;
+  const curtain = document.getElementById('privacy-curtain'), workspace = document.getElementById('game-workspace');
+  if (appMode === 'local' && curtainLocked) {
+    curtain.classList.remove('hidden'); workspace.classList.add('hidden');
+    document.getElementById('curtain-player-name').textContent = active.name;
+    document.getElementById('curtain-cards-hint').textContent = `${getColorName(active.color)} • ${active.cards.length} بطاقات`;
+    document.getElementById('curtain-alert').classList.toggle('hidden', active.cards.length < 5);
+    return;
+  }
+  curtain.classList.add('hidden'); workspace.classList.remove('hidden');
+  const banner = document.getElementById('turn-banner');
+  banner.style.background = `linear-gradient(125deg,${getColorHex(active.color)} 0%,#101b24 140%)`;
+  document.getElementById('turn-status-label').textContent = appMode === 'online' ? (myTurn ? 'دورك' : 'انتظر دورك') : `الجولة ${gameState.turnNumber}`;
+  document.getElementById('turn-player-name').textContent = active.name;
+  document.getElementById('turn-sub-meta').textContent = `${getColorName(active.color)} • ${active.cards.length} بطاقات`;
+  document.getElementById('btn-hide-pass').classList.toggle('hidden', appMode !== 'local');
+  const ob = document.getElementById('turn-online-badge');
+  if (appMode === 'online') { ob.classList.remove('hidden'); ob.textContent = onlineRoomCode; } else ob.classList.add('hidden');
+  document.getElementById('mission-flip').classList.toggle('revealed', missionRevealed);
+  document.getElementById('mission-text').textContent = viewer.mission ? viewer.mission.text : '—';
+  const conv = viewer.mission && viewer.mission.converted;
+  document.getElementById('mission-converted-note').classList.toggle('hidden', !conv);
+  document.getElementById('mission-label').textContent = conv ? 'مهمة محدثة' : `مهمة ${viewer.name}`;
+  const forced = mustTradeNow(active);
+  document.getElementById('forced-alert-banner').classList.toggle('hidden', !forced || !myTurn);
+  if (forced && myTurn) document.getElementById('forced-alert-text').textContent = gameState.forcedTradeMidTurn ? `تبديل إجباري (${active.cards.length} بطاقات)` : `معك ${active.cards.length} بطاقات — تبديل إجباري`;
+  document.getElementById('phase-tabs-wrap').classList.toggle('hidden', !myTurn && appMode === 'online');
+  [0,1,2].forEach(p => {
+    const tab = document.querySelector(`.phase-tab[data-phase="${p}"]`); if (tab) tab.classList.toggle('active', gameState.phase === p);
+    const panel = document.getElementById(`phase-panel-${p}`); if (panel) panel.classList.toggle('hidden', !myTurn || gameState.phase !== p);
+  });
+  renderReinforceCalculator();
+  const drawn = !!gameState.drawnThisTurn;
+  document.getElementById('draw-question-box').classList.toggle('hidden', drawn);
+  document.getElementById('already-drawn-box').classList.toggle('hidden', !drawn);
+  if (drawn) {
+    document.getElementById('already-drawn-desc').textContent = gameState.lastDrawnName || '';
+    const nextP = getNextActivePlayer();
+    document.getElementById('btn-next-turn').textContent = `التالي: ${nextP ? nextP.name : '—'}`;
+  }
+  renderHandPanel(viewer, myTurn); renderPlayersStatus(); renderLogFeed();
+}
+
+function renderReinforceCalculator() {
+  document.getElementById('calc-territories').textContent = activeCalcTerritories;
+  const fromTerr = Math.max(3, Math.floor(activeCalcTerritories / 3));
+  document.getElementById('calc-territory-detail').textContent = activeCalcTerritories < 9 ? 'المناطق: 3' : `${activeCalcTerritories} ÷ 3 = ${fromTerr}`;
+  const wrap = document.getElementById('continent-chips'); wrap.innerHTML = '';
+  let fromCont = 0;
+  CONTINENTS.forEach(c => {
+    const sel = activeCalcContinents.includes(c.id); if (sel) fromCont += c.bonus;
+    const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'continent-chip' + (sel ? ' selected' : '');
+    if (sel) btn.style.background = c.color;
+    btn.innerHTML = `<span style="display:flex;align-items:center;gap:6px;"><span class="dot" style="background:${sel?'#fff':c.color}"></span>${c.name}</span><span>+${c.bonus}</span>`;
+    btn.addEventListener('click', () => { activeCalcContinents = sel ? activeCalcContinents.filter(x => x !== c.id) : [...activeCalcContinents, c.id]; renderReinforceCalculator(); });
+    wrap.appendChild(btn);
+  });
+  const fromTrade = gameState.bonusFromTradeThisTurn || 0, parts = [`${fromTerr} مناطق`];
+  if (fromCont > 0) parts.push(`${fromCont} قارات`);
+  if (fromTrade > 0) parts.push(`${fromTrade} تبديل`);
+  document.getElementById('reinforce-breakdown').textContent = parts.join(' + ');
+  document.getElementById('reinforce-total-num').textContent = fromTerr + fromCont + fromTrade;
+}
+
+function setTurnPhase(p) {
+  if (!isMyTurn()) return;
+  if (p > 0 && mustTradeNow(getActivePlayer())) { sfxWarn(); toast('بدّل البطاقات أولاً'); document.getElementById('hand-panel').scrollIntoView({ behavior:'smooth' }); return; }
+  gameState.phase = p; syncGameState(); renderGame(); window.scrollTo({ top:0, behavior:'smooth' });
+}
+
+function buildRiskCardHTML(card) {
+  if (card.icon === 'wild') return `<div class="rc-check">${ICONS.check}</div><div class="rc-top">جوكر</div><div class="rc-wild-stage">${getUnitSVG('wild')}</div>`;
+  const cont = CONTINENT_MAP[card.continent];
+  const pips = Array(UNIT_PIPS[card.icon] || 1).fill('<span class="rc-pip"></span>').join('');
+  return `<div class="rc-check">${ICONS.check}</div><div class="rc-top" style="border-bottom-color:${cont.color}">${escapeHtml(card.name)}</div><div class="rc-map">${getContinentMapSVG(card.continent,cont.color,card.id)}</div><div class="rc-unit type-${card.icon}"><div class="rc-pips">${pips}</div><div class="rc-unit-svg">${getUnitSVG(card.icon,'#f4ebd4')}</div><div class="rc-unit-label">${ICON_LABELS[card.icon]}</div></div>`;
+}
+
+function renderHandPanel(player, canAct) {
+  const hand = player.cards || [];
+  document.getElementById('hand-count').textContent = hand.length;
+  const counts = { infantry:0, cavalry:0, artillery:0, wild:0 };
+  hand.forEach(c => { counts[c.icon] = (counts[c.icon] || 0) + 1; });
+  document.getElementById('tally-bar').innerHTML = ['infantry','cavalry','artillery','wild'].map(icon => `<div class="tally-item ${counts[icon]>0?'has-count':''}"><span class="unit-mini">${icon==='wild'?`<svg viewBox="0 0 24 24" fill="${counts[icon]>0?'#f3d280':'#7b8c98'}"><polygon points="12 2 15 9 22 9.5 16.5 14 18.2 21 12 17.2 5.8 21 7.5 14 2 9.5 9 9"/></svg>`:getUnitSVG(icon,counts[icon]>0?'#f3d280':'#7b8c98')}</span><span>${counts[icon]}</span></div>`).join('');
+  const bestSet = findBestSet(hand);
+  const statusEl = document.getElementById('smart-status-bar'), statusText = document.getElementById('smart-status-text'), suggestBtn = document.getElementById('btn-suggest-set');
+  const nextVal = getNextSetValue(gameState.setsTraded, gameState.options.tradeMode);
+  if (bestSet && canAct && (gameState.phase === 0 || gameState.forcedTradeMidTurn)) {
+    const isForced = mustTradeNow(player);
+    statusEl.className = 'smart-status ' + (isForced ? 'forced' : 'ready');
+    statusText.textContent = isForced ? `تبديل إجباري: +${nextVal}` : `مجموعة جاهزة: +${nextVal}`;
+    suggestBtn.classList.remove('hidden');
+  } else {
+    statusEl.className = 'smart-status hint';
+    statusText.textContent = bestSet && !canAct ? `مجموعة جاهزة (+${nextVal})` : getAlmostHint(hand);
+    suggestBtn.classList.add('hidden');
+  }
+  const grid = document.getElementById('hand-cards-grid'); grid.innerHTML = '';
+  if (hand.length === 0) { grid.innerHTML = '<div class="small-muted text-center" style="grid-column:1/-1;padding:14px 6px;border:1px dashed rgba(159,176,189,0.22);border-radius:10px;">—</div>'; document.getElementById('trade-action-bar').classList.add('hidden'); return; }
+  selectedCardIds = selectedCardIds.filter(id => hand.some(c => c.id === id));
+  hand.forEach(card => {
+    const div = document.createElement('div'), selected = selectedCardIds.includes(card.id);
+    div.className = `risk-card ${card.icon==='wild'?'wild':''} ${selected?'selected':''}`;
+    div.innerHTML = buildRiskCardHTML(card);
+    div.addEventListener('click', () => onCardTap(card.id, canAct));
+    grid.appendChild(div);
+  });
+  const allowTrade = canAct && (gameState.phase === 0 || gameState.forcedTradeMidTurn);
+  const tradeBar = document.getElementById('trade-action-bar'), tradeBtn = document.getElementById('btn-trade-selected');
+  if (allowTrade && selectedCardIds.length > 0) {
+    tradeBar.classList.remove('hidden');
+    const chosen = selectedCardIds.map(id => hand.find(c => c.id === id)).filter(Boolean), valid = isValidSet(chosen);
+    tradeBtn.disabled = !valid;
+    tradeBtn.textContent = valid ? `تبديل (+${nextVal})` : (chosen.length < 3 ? `اختر ${3 - chosen.length}` : 'غير متطابقة');
+  } else tradeBar.classList.add('hidden');
+}
+
+function onCardTap(cardId, canAct) {
+  if (!canAct) { toast('التبديل في دورك فقط'); return; }
+  if (gameState.phase !== 0 && !gameState.forcedTradeMidTurn) { toast('التبديل في مرحلة التعزيز'); return; }
+  if (selectedCardIds.includes(cardId)) selectedCardIds = selectedCardIds.filter(id => id !== cardId);
+  else { if (selectedCardIds.length >= 3) { toast('3 بطاقات فقط'); return; } selectedCardIds.push(cardId); }
+  renderHandPanel(getViewingPlayer(), true);
+}
+
+function openTradeConfirmModal() {
+  const player = getActivePlayer(), chosen = selectedCardIds.map(id => player.cards.find(c => c.id === id)).filter(Boolean);
+  if (!isValidSet(chosen)) return;
+  const baseVal = getNextSetValue(gameState.setsTraded, gameState.options.tradeMode);
+  document.getElementById('trade-preview-summary').innerHTML = `<div style="display:flex;gap:6px;flex-wrap:wrap;">${chosen.map(c => `<span class="pill pill-gold">${escapeHtml(c.name)}</span>`).join('')}</div>`;
+  const terrCards = chosen.filter(c => c.icon !== 'wild'), ownedSec = document.getElementById('trade-owned-section');
+  if (terrCards.length > 0) {
+    ownedSec.innerHTML = '<label class="field-label">تحتل أياً منها؟ (+2)</label>' + terrCards.map(c => `<label class="owned-check-row"><input type="checkbox" class="owned-terr-chk" value="${escapeHtml(c.name)}" /><span>${escapeHtml(c.name)} (+2)</span></label>`).join('');
+    ownedSec.querySelectorAll('.owned-terr-chk').forEach(ch => ch.addEventListener('change', () => updateTradeTotalPreview(baseVal)));
+  } else ownedSec.innerHTML = '';
+  updateTradeTotalPreview(baseVal);
+  document.getElementById('overlay-trade').classList.remove('hidden');
+}
+function updateTradeTotalPreview(baseVal) {
+  const checked = [...document.querySelectorAll('.owned-terr-chk:checked')].map(el => el.value);
+  const bonus = checked.length > 0 ? (gameState.options.ownedBonus === 'each' ? checked.length * 2 : 2) : 0;
+  document.getElementById('trade-total-num').textContent = baseVal + bonus;
+  document.getElementById('trade-total-breakdown').textContent = bonus > 0 ? `${baseVal} + ${bonus}` : `${baseVal}`;
+}
+function confirmTradeIn() {
+  const player = getActivePlayer(), chosen = selectedCardIds.map(id => player.cards.find(c => c.id === id)).filter(Boolean);
+  if (!isValidSet(chosen)) return;
+  pushUndo();
+  const baseVal = getNextSetValue(gameState.setsTraded, gameState.options.tradeMode);
+  const checked = [...document.querySelectorAll('.owned-terr-chk:checked')].map(el => el.value);
+  const bonus = checked.length > 0 ? (gameState.options.ownedBonus === 'each' ? checked.length * 2 : 2) : 0;
+  const total = baseVal + bonus;
+  player.cards = player.cards.filter(c => !selectedCardIds.includes(c.id));
+  gameState.discard = [...(gameState.discard || []), ...chosen];
+  gameState.setsTraded += 1; gameState.bonusFromTradeThisTurn = (gameState.bonusFromTradeThisTurn || 0) + total;
+  if (gameState.forcedTradeMidTurn && player.cards.length <= 4) gameState.forcedTradeMidTurn = false;
+  addLog(`${player.name} بدّل (+${total})`); selectedCardIds = []; closeModal('overlay-trade');
+  sfxTrade(); syncGameState(); renderGame(); toast(`+${total} جندي`);
+}
+
+function drawCardForTurn() {
+  if (!isMyTurn() || gameState.drawnThisTurn) return;
+  if (!gameState.deck.length) {
+    if (gameState.discard.length) { gameState.deck = shuffle(gameState.discard); gameState.discard = []; addLog('تم إعادة خلط الكومة'); }
+    else { toast('الكومة فارغة'); return; }
+  }
+  pushUndo();
+  const card = gameState.deck.pop(), p = getActivePlayer();
+  p.cards.push(card); gameState.drawnThisTurn = true;
+  gameState.lastDrawnName = card.icon === 'wild' ? 'جوكر' : `${card.name} (${ICON_LABELS[card.icon]})`;
+  addLog(`${p.name} سحب بطاقة`); showCardRevealOverlay(card); syncGameState();
+}
+
+function showCardRevealOverlay(card) {
+  const overlay = document.getElementById('overlay-card-reveal'), container = document.getElementById('reveal-card-container'), claimBtn = document.getElementById('btn-claim-revealed');
+  claimBtn.classList.add('hidden');
+  container.innerHTML = `<div class="reveal-card-3d"><div class="reveal-face reveal-back"><svg viewBox="0 0 180 260" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg"><rect x="8" y="8" width="164" height="244" rx="10" fill="none" stroke="#f3d280" stroke-width="2" stroke-dasharray="6 5" opacity="0.72"/><circle cx="90" cy="130" r="46" fill="rgba(0,0,0,0.28)" stroke="#f3d280" stroke-width="2"/><text x="90" y="142" text-anchor="middle" font-family="Cairo,sans-serif" font-size="36" font-weight="900" fill="#f3d280">ريسك</text></svg></div><div class="reveal-face reveal-front"><div class="risk-card ${card.icon==='wild'?'wild':''}">${buildRiskCardHTML(card)}</div></div></div>`;
+  overlay.classList.remove('hidden'); sfxCardFlip();
+  setTimeout(() => claimBtn.classList.remove('hidden'), 1120);
+}
+
+function rollDiceArr(n) { return Array.from({length:n}, () => 1 + Math.floor(Math.random()*6)).sort((a,b) => b - a); }
+function renderDice(a, d) {
+  document.getElementById('dice-atk-row').innerHTML = a.map(v => renderDieSVG(v, true)).join('');
+  document.getElementById('dice-def-row').innerHTML = d.map(v => renderDieSVG(v, false)).join('');
+}
+function rollBattleOnce() {
+  let atk = parseInt(document.getElementById('battle-atk').value, 10) || 2, def = parseInt(document.getElementById('battle-def').value, 10) || 1;
+  if (atk < 2 || def < 1) { toast('تحقق من العدد'); return; }
+  const aD = rollDiceArr(Math.min(3, atk - 1)), dD = rollDiceArr(Math.min(2, def));
+  sfxDice(); renderDice(aD, dD);
+  let aL = 0, dL = 0; for (let i = 0; i < Math.min(aD.length, dD.length); i++) { if (aD[i] > dD[i]) dL++; else aL++; }
+  atk -= aL; def -= dL;
+  document.getElementById('battle-atk').value = atk; document.getElementById('battle-def').value = def;
+  document.getElementById('battle-result-msg').textContent = def <= 0 ? `تم الاحتلال • المتبقي ${atk}` : `خسر المهاجم ${aL} • المدافع ${dL}`;
+}
+function rollBattleBlitz() {
+  let atk = parseInt(document.getElementById('battle-atk').value, 10) || 2, def = parseInt(document.getElementById('battle-def').value, 10) || 1;
+  const sA = atk; if (atk < 2 || def < 1) { toast('تحقق من العدد'); return; }
+  let aD = [], dD = [];
+  while (atk > 1 && def > 0) {
+    aD = rollDiceArr(Math.min(3, atk - 1)); dD = rollDiceArr(Math.min(2, def));
+    for (let i = 0; i < Math.min(aD.length, dD.length); i++) { if (aD[i] > dD[i]) def--; else atk--; }
+  }
+  sfxDice(); renderDice(aD, dD);
+  document.getElementById('battle-atk').value = atk; document.getElementById('battle-def').value = def;
+  document.getElementById('battle-result-msg').textContent = def === 0 ? `فوز • خسرت ${sA - atk} • المتبقي ${atk}` : `فشل الهجوم • المتبقي للمدافع ${def}`;
+}
+
+function openEliminateModal() {
+  const active = getActivePlayer(), others = gameState.players.filter(p => !p.eliminated && p.id !== active.id);
+  const wrap = document.getElementById('eliminate-targets-list'); wrap.innerHTML = '';
+  others.forEach(p => {
+    const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'btn btn-outline'; btn.style.justifyContent = 'space-between';
+    btn.innerHTML = `<span style="display:flex;align-items:center;gap:8px;"><span class="p-dot" style="background:${getColorHex(p.color)};"></span>${escapeHtml(p.name)}</span><span class="pill pill-red">${p.cards.length} بطاقات</span>`;
+    btn.addEventListener('click', () => confirmEliminatePlayer(p.id)); wrap.appendChild(btn);
+  });
+  document.getElementById('overlay-eliminate').classList.remove('hidden');
+}
+function confirmEliminatePlayer(victimId) {
+  const active = getActivePlayer(), victim = gameState.players.find(p => p.id === victimId);
+  if (!victim || victim.eliminated) return;
+  pushUndo();
+  const count = victim.cards.length; active.cards = [...active.cards, ...victim.cards]; victim.cards = []; victim.eliminated = true;
+  gameState.players.forEach(p => { if (!p.eliminated && p.id !== active.id && p.mission && p.mission.targetPlayerId === victim.id && !p.mission.converted) p.mission = { text:'احتل 24 منطقة', targetPlayerId:null, converted:true }; });
+  addLog(`${active.name} أقصى ${victim.name} (+${count} بطاقات)`); closeModal('overlay-eliminate');
+  if (gameState.players.filter(p => !p.eliminated).length === 1) { finishGame(active.id, 'السيطرة الكاملة'); return; }
+  const limit = gameState.options.elimLimit || 6;
+  if (active.cards.length >= limit) { gameState.forcedTradeMidTurn = true; sfxWarn(); toast(`تبديل إجباري (${active.cards.length} بطاقات)`); document.getElementById('hand-panel').scrollIntoView({ behavior:'smooth' }); }
+  syncGameState(); renderGame();
+}
+
+function getNextActivePlayer() {
+  const n = gameState.players.length;
+  for (let s = 1; s <= n; s++) { const idx = (gameState.currentTurnIdx + s) % n; if (!gameState.players[idx].eliminated) return gameState.players[idx]; }
+  return null;
+}
+function endCurrentTurn(alreadyDrew) {
+  if (!isMyTurn()) return;
+  const active = getActivePlayer();
+  if (mustTradeNow(active)) { sfxWarn(); toast('بدّل البطاقات أولاً'); return; }
+  pushUndo(); if (!alreadyDrew) addLog(`${active.name} تخطى السحب`);
+  const n = gameState.players.length; let nextIdx = gameState.currentTurnIdx;
+  for (let s = 1; s <= n; s++) { const c = (gameState.currentTurnIdx + s) % n; if (!gameState.players[c].eliminated) { nextIdx = c; break; } }
+  if (nextIdx <= gameState.currentTurnIdx) gameState.turnNumber += 1;
+  gameState.currentTurnIdx = nextIdx; gameState.phase = 0; gameState.drawnThisTurn = false; gameState.lastDrawnName = '';
+  gameState.forcedTradeMidTurn = false; gameState.bonusFromTradeThisTurn = 0;
+  selectedCardIds = []; missionRevealed = false; activeCalcContinents = [];
+  if (appMode === 'local') curtainLocked = true;
+  syncGameState(); renderGame(); window.scrollTo({ top:0, behavior:'smooth' });
+}
+
+function renderPlayersStatus() {
+  document.getElementById('players-status-strip').innerHTML = gameState.players.map((p,i) => `<div class="player-row ${i===gameState.currentTurnIdx?'active':''} ${p.eliminated?'eliminated':''}"><div style="display:flex;align-items:center;gap:8px;"><span class="p-dot" style="background:${getColorHex(p.color)};"></span><span>${escapeHtml(p.name)}</span></div><span class="pill ${p.cards.length>=5?'pill-red':''}">${p.eliminated?'مُقصى':p.cards.length}</span></div>`).join('');
+}
+function renderLogFeed() {
+  const logs = gameState.logs || [];
+  document.getElementById('log-feed').innerHTML = logs.length ? logs.map(l => `<div class="log-item"><span class="log-time">${l.time}</span>${escapeHtml(l.text)}</div>`).join('') : '<div class="small-muted text-center">—</div>';
+}
+function openDeclareWinModal() {
+  const alive = gameState.players.filter(p => !p.eliminated);
+  document.getElementById('declare-winner-select').innerHTML = alive.map(p => `<option value="${p.id}">${escapeHtml(p.name)}</option>`).join('');
+  document.getElementById('overlay-win').classList.remove('hidden');
+}
+function finishGame(winnerId, reason) {
+  const w = gameState.players.find(p => p.id === winnerId);
+  gameState.finished = true; gameState.winnerId = winnerId; gameState.winReason = reason;
+  addLog(`فوز ${w ? w.name : ''} — ${reason}`); syncGameState(); showVictoryScreen(); sfxWin(); launchConfetti();
+}
+function showVictoryScreen() {
+  stopTimer();
+  const w = gameState.players.find(p => p.id === gameState.winnerId);
+  document.getElementById('winner-name').textContent = w ? w.name : '—';
+  document.getElementById('winner-reason').textContent = gameState.winReason || '';
+  document.getElementById('victory-missions-list').innerHTML = gameState.players.map(p => `<div class="player-row ${p.id===gameState.winnerId?'active':''}" style="flex-direction:column;align-items:flex-start;gap:3px;"><div style="display:flex;align-items:center;gap:7px;"><span class="p-dot" style="background:${getColorHex(p.color)};"></span><strong>${escapeHtml(p.name)}</strong></div><div class="small-muted">${escapeHtml(p.mission?p.mission.text:'—')}</div></div>`).join('');
+  document.getElementById('victory-stats').textContent = `الجولات: ${gameState.turnNumber} • التبديلات: ${gameState.setsTraded}`;
+  showScreen('screen-victory');
+}
+function rematchGame() {
+  if (appMode === 'online' && !onlineIsHost) { toast('للمضيف فقط'); return; }
+  const list = gameState.players.map(p => ({ id:p.id, name:p.name, color:p.color }));
+  gameState = createInitialGameState(list, { ...gameState.options, mode:appMode });
+  undoStack = []; selectedCardIds = []; missionRevealed = false; curtainLocked = true;
+  if (appMode === 'online' && fbDb && onlineRoomCode) fbDb.ref(`rooms/${onlineRoomCode}`).update({ status:'playing', game:gameState });
+  else { saveLocalState(); showScreen('screen-game'); startTimerIfActive(); renderGame(); }
+}
+
+function startTimerIfActive() {
+  stopTimer(); const chip = document.getElementById('stat-timer');
+  if (!gameState || !gameState.endTimestamp) { chip.classList.add('hidden'); return; }
+  chip.classList.remove('hidden'); let warned = false;
+  const tick = () => {
+    const rem = Math.max(0, Math.floor((gameState.endTimestamp - Date.now()) / 1000));
+    chip.textContent = `${String(Math.floor(rem/60)).padStart(2,'0')}:${String(rem%60).padStart(2,'0')}`;
+    chip.classList.toggle('warn', rem <= 300);
+    if (rem === 0 && !warned) { warned = true; sfxWarn(); toast('انتهى الوقت'); }
+  };
+  tick(); timerInterval = setInterval(tick, 1000);
+}
+function stopTimer() { if (timerInterval) { clearInterval(timerInterval); timerInterval = null; } }
+function launchConfetti() {
+  const canvas = document.getElementById('confetti-canvas'); canvas.classList.remove('hidden');
+  canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+  const ctx = canvas.getContext('2d'), cols = ['#c92622','#f3d280','#8142a8','#288246','#2269bd','#f4ebd4'];
+  const pieces = Array.from({length:100}, () => ({ x:Math.random()*canvas.width, y:-20-Math.random()*canvas.height*0.4, r:5+Math.random()*6, c:cols[Math.floor(Math.random()*cols.length)], vx:-2+Math.random()*4, vy:3+Math.random()*4, rot:Math.random()*360 }));
+  let f = 0;
+  function step() {
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    pieces.forEach(p => { p.x+=p.vx; p.y+=p.vy; p.rot+=5; ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.rot*Math.PI/180); ctx.fillStyle=p.c; ctx.fillRect(-p.r/2,-p.r/2,p.r,p.r*0.65); ctx.restore(); });
+    if (++f < 210) requestAnimationFrame(step); else canvas.classList.add('hidden');
+  }
+  step();
+}
+
+function bindAllEvents() {
+  const on = (id, fn) => { const el = document.getElementById(id); if (el) el.addEventListener('click', fn); };
+  on('btn-mode-offline', openLocalSetup);
+  on('btn-mode-online', openOnlineEntry);
+  on('btn-resume-save', resumeLocalGame);
+  on('btn-discard-save', discardSavedGame);
+  on('btn-start-local', startLocalGame);
+  on('add-player-btn', addLocalPlayer);
+  on('btn-leave-online', leaveOnlineToHome);
+  on('fb-gear-btn', () => { const s = getActiveFirebaseConfig(); document.getElementById('fb-modal-input').value = s ? JSON.stringify(s,null,2) : ''; document.getElementById('overlay-fb-setup').classList.remove('hidden'); });
+  on('btn-fb-help', () => document.getElementById('overlay-fb-setup').classList.remove('hidden'));
+  on('btn-save-fb-ui', () => saveFirebaseConfig('fb-config-input', null));
+  on('btn-save-fb-modal', () => saveFirebaseConfig('fb-modal-input', 'overlay-fb-setup'));
+  on('btn-clear-fb-modal', () => { lsDel(KEY_FB); fbDb = null; closeModal('overlay-fb-setup'); openOnlineEntry(); });
+  on('btn-create-room', createOnlineRoom);
+  on('btn-join-room', joinOnlineRoom);
+  on('btn-copy-link', () => copyText(`${window.location.origin}${window.location.pathname}?room=${onlineRoomCode}`, 'تم نسخ الرابط'));
+  on('btn-copy-code', () => copyText(onlineRoomCode, 'تم نسخ الرمز'));
+  on('host-start-btn', hostStartOnlineGame);
+  on('btn-undo', undoLastAction);
+  on('btn-sound', toggleSound);
+  on('btn-menu', () => document.getElementById('overlay-menu').classList.remove('hidden'));
+  on('btn-unlock-curtain', () => { ensureAudio(); curtainLocked = false; missionRevealed = false; renderGame(); const a = getActivePlayer(); if (a.cards.length >= 5) { sfxWarn(); toast(`تبديل إجباري (${a.cards.length} بطاقات)`); } });
+  on('btn-hide-pass', () => { missionRevealed = false; selectedCardIds = []; curtainLocked = true; renderGame(); });
+  on('mission-flip', () => { ensureAudio(); missionRevealed = !missionRevealed; playTone(missionRevealed?480:320,0.08,'sine',0.08); document.getElementById('mission-flip').classList.toggle('revealed', missionRevealed); });
+  on('btn-scroll-hand', () => document.getElementById('hand-panel').scrollIntoView({ behavior:'smooth' }));
+  on('btn-terr-minus', () => { activeCalcTerritories = Math.max(1, activeCalcTerritories - 1); renderReinforceCalculator(); });
+  on('btn-terr-plus', () => { activeCalcTerritories = Math.min(42, activeCalcTerritories + 1); renderReinforceCalculator(); });
+  on('btn-to-attack', () => setTurnPhase(1));
+  on('btn-to-end', () => setTurnPhase(2));
+  on('btn-roll-once', rollBattleOnce);
+  on('btn-roll-blitz', rollBattleBlitz);
+  on('btn-open-elim', openEliminateModal);
+  on('btn-draw-card', drawCardForTurn);
+  on('btn-skip-turn', () => endCurrentTurn(false));
+  on('btn-next-turn', () => endCurrentTurn(true));
+  on('btn-suggest-set', () => { const p = getActivePlayer(), best = findBestSet(p.cards); if (!best) return; selectedCardIds = best; renderHandPanel(p, true); });
+  on('btn-trade-selected', openTradeConfirmModal);
+  on('btn-clear-selection', () => { selectedCardIds = []; renderHandPanel(getViewingPlayer(), true); });
+  on('btn-confirm-trade', confirmTradeIn);
+  on('btn-claim-revealed', () => { document.getElementById('overlay-card-reveal').classList.add('hidden'); renderGame(); if (findBestSet(getActivePlayer().cards)) toast('مجموعة جاهزة للدور القادم'); });
+  on('btn-open-win', openDeclareWinModal);
+  on('btn-confirm-win', () => { const id = document.getElementById('declare-winner-select').value, reason = document.getElementById('declare-win-reason').value; closeModal('overlay-win'); finishGame(id, reason); });
+  on('btn-menu-win', () => { closeModal('overlay-menu'); openDeclareWinModal(); });
+  on('btn-menu-rematch', () => { closeModal('overlay-menu'); rematchGame(); });
+  on('btn-menu-home', () => { closeModal('overlay-menu'); exitToHome(); });
+  on('btn-menu-delete', () => { if (window.confirm('حذف الجيم الحالي؟')) { closeModal('overlay-menu'); discardSavedGame(); goHomeClean(); } });
+  on('btn-rematch', rematchGame);
+  on('btn-victory-home', goHomeClean);
+  document.querySelectorAll('[data-nav="home"]').forEach(el => el.addEventListener('click', goHome));
+  document.querySelectorAll('[data-close]').forEach(el => el.addEventListener('click', () => closeModal(el.getAttribute('data-close'))));
+  document.querySelectorAll('.phase-tab').forEach(el => el.addEventListener('click', () => setTurnPhase(parseInt(el.getAttribute('data-phase'), 10))));
+}
+
+function initApp() {
+  hydrateIcons(); bindAllEvents(); updateSoundUI(); checkSavedGame();
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('room')) openOnlineEntry();
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initApp); else initApp();
+</script>
+</body>
+</html>
