@@ -1,0 +1,13 @@
+import shutil
+for cmd in ['node', 'nodejs', 'deno', 'bun', 'python3']:
+    print(cmd, '->', shutil.which(cmd))
+try:
+    import esprima
+    print('esprima available')
+except ImportError:
+    print('esprima not installed')
+try:
+    import bs4
+    print('bs4 available')
+except ImportError:
+    print('bs4 not installed')
