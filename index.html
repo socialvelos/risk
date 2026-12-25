@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800;900&display=swap" rel="stylesheet" />
-<link rel="stylesheet" href="./style.css" />
+<link rel="stylesheet" href="./style.css?v=6" />
 </head>
 <body>
 <div id="map-bg" aria-hidden="true">
@@ -209,6 +209,16 @@
   </div>
 </div>
 
-<script src="./app.js"></script>
+<script>
+function __bootErr(msg){
+  var c=document.getElementById('toasts');if(!c)return;
+  var e=document.createElement('div');e.className='toast err';e.textContent=msg;c.appendChild(e);
+}
+window.onerror=function(m,u,l){__bootErr('خطأ: '+m+' (سطر '+l+')');};
+</script>
+<script src="./app.js?v=6" onerror="__bootErr('تعذر تحميل ملف app.js — تأكد من اسم الملف')"></script>
+<script>
+if(!window.__RISK_OK__){__bootErr('ملف app.js لم يعمل — تأكد من نسخه كاملاً بدون نقص');}
+</script>
 </body>
 </html>
