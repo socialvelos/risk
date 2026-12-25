@@ -199,9 +199,9 @@ input:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(217,169,68,0.18)}
 .rev-box{width:248px;height:360px;position:relative;transform-style:preserve-3d;-webkit-transform-style:preserve-3d;transition:transform 0.72s cubic-bezier(0.22,1,0.36,1);animation:revRise 0.36s cubic-bezier(0.22,1,0.36,1)}
 .rev-box.flipped{transform:rotateY(180deg)}
 .rev-f{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;border-radius:16px;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:0 26px 56px rgba(0,0,0,0.78)}
-.rev-b{border:3px solid var(--gold);background:#0f1722;transform:rotateY(0deg)}
+.rev-b{border:3px solid var(--gold);background:#0f1722;transform:rotateY(0deg) translateZ(1px)}
 .rev-b svg{width:100%;height:100%;display:block}
-.rev-fr{display:flex;transform:rotateY(180deg)}
+.rev-fr{display:flex;transform:rotateY(180deg) translateZ(1px)}
 .rev-fr:after{content:"";position:absolute;top:-20%;left:-140%;width:80%;height:140%;background:linear-gradient(105deg,rgba(255,255,255,0) 0%,rgba(255,248,220,0.48) 50%,rgba(255,255,255,0) 100%);transform:skewX(-18deg);pointer-events:none;z-index:6}
 .rev-box.flipped .rev-fr:after{animation:sheen 0.8s ease 0.45s forwards}
 .rev-fr .rc{width:248px;height:360px;aspect-ratio:auto;border-width:3.5px;border-color:var(--gold2);border-radius:16px;cursor:default;animation:none}
