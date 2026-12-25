@@ -7,7 +7,7 @@ function showErr(m){
 window.onerror=function(m,u,l){showErr('خطأ: '+m+' ('+l+')');};
 
 var PREFIX='risk-sv-';
-var SKEY='risk_sv_v6';
+var SKEY='risk_sv_v7';
 var PID_PREFIX='risk_pid_';
 var ICONS={
   cardMini:'<svg viewBox="0 0 16 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="2.5" y="2" width="11" height="16" rx="2"/><line x1="5.5" y1="7" x2="10.5" y2="7"/></svg>',
@@ -54,7 +54,7 @@ var TERR=[
 
 function $(id){return document.getElementById(id);}
 function setHidden(el,h){if(!el)return;if(h)el.classList.add('hidden');else el.classList.remove('hidden');}
-function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
+function esc(s){return String(s==null?'':s).replace(/&/g,'&').replace(/</g,'<').replace(/>/g,'>').replace(/"/g,'"').replace(/'/g,''');}
 function normName(s){return String(s||'').replace(/\s+/g,' ').replace(/^\s+|\s+$/g,'').toLowerCase();}
 function toast(m){
   var c=$('toasts');if(!c)return;
@@ -104,14 +104,15 @@ function shuf(arr){
   return x;
 }
 
-function cardBackSVG(){
+function cardBackSVG(uid){
+  var u=uid||'d';
   return '<svg viewBox="0 0 180 260" xmlns="http://www.w3.org/2000/svg">'
     +'<defs>'
-    +'<linearGradient id="cbg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#1b293b"/><stop offset="55%" stop-color="#111b27"/><stop offset="100%" stop-color="#090f17"/></linearGradient>'
-    +'<linearGradient id="cgold" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f8dc8c"/><stop offset="50%" stop-color="#cfa03e"/><stop offset="100%" stop-color="#8c6419"/></linearGradient>'
-    +'<linearGradient id="cbdg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1d2c3f"/><stop offset="100%" stop-color="#0b121c"/></linearGradient>'
+    +'<linearGradient id="cbg-'+u+'" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#1b293b"/><stop offset="55%" stop-color="#111b27"/><stop offset="100%" stop-color="#090f17"/></linearGradient>'
+    +'<linearGradient id="cgold-'+u+'" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f8dc8c"/><stop offset="50%" stop-color="#cfa03e"/><stop offset="100%" stop-color="#8c6419"/></linearGradient>'
+    +'<linearGradient id="cbdg-'+u+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1d2c3f"/><stop offset="100%" stop-color="#0b121c"/></linearGradient>'
     +'</defs>'
-    +'<rect width="180" height="260" fill="url(#cbg)"/>'
+    +'<rect width="180" height="260" fill="url(#cbg-'+u+')"/>'
     +'<g stroke="rgba(217,169,68,0.1)" stroke-width="0.9" fill="none">'
     +'<line x1="0" y1="65" x2="180" y2="65"/><line x1="0" y1="130" x2="180" y2="130" stroke-dasharray="4 4"/><line x1="0" y1="195" x2="180" y2="195"/>'
     +'<line x1="45" y1="0" x2="45" y2="260"/><line x1="90" y1="0" x2="90" y2="260" stroke-dasharray="4 4"/><line x1="135" y1="0" x2="135" y2="260"/>'
@@ -122,18 +123,18 @@ function cardBackSVG(){
     +'<path d="M20,174 L76,164 L88,216 L44,234 L16,208 Z"/>'
     +'<path d="M108,162 L160,152 L164,214 L118,228 Z"/>'
     +'</g>'
-    +'<rect x="9" y="9" width="162" height="242" rx="10" fill="none" stroke="url(#cgold)" stroke-width="1.8" opacity="0.82"/>'
+    +'<rect x="9" y="9" width="162" height="242" rx="10" fill="none" stroke="url(#cgold-'+u+')" stroke-width="1.8" opacity="0.82"/>'
     +'<rect x="15" y="15" width="150" height="230" rx="6" fill="none" stroke="rgba(247,215,127,0.28)" stroke-width="1"/>'
     +'<g transform="translate(146,32)" stroke="#e6bc5c" fill="none" opacity="0.72">'
     +'<circle r="13" stroke-width="1.1"/><line x1="0" y1="-16" x2="0" y2="16" stroke-width="1"/><line x1="-16" y1="0" x2="16" y2="0" stroke-width="1"/>'
     +'<polygon points="0,-12 2.8,0 0,2.8 -2.8,0" fill="#e6bc5c" stroke="none"/>'
     +'</g>'
     +'<g transform="translate(90,130) rotate(-90)">'
-    +'<rect x="-92" y="-32" width="184" height="64" rx="11" fill="url(#cbdg)" stroke="url(#cgold)" stroke-width="2.4"/>'
+    +'<rect x="-92" y="-32" width="184" height="64" rx="11" fill="url(#cbdg-'+u+')" stroke="url(#cgold-'+u+')" stroke-width="2.4"/>'
     +'<rect x="-86" y="-26" width="172" height="52" rx="7" fill="none" stroke="rgba(247,215,127,0.26)" stroke-width="1"/>'
     +'<rect x="-62" y="-32" width="124" height="3.2" rx="1.5" fill="#c92a2a"/>'
     +'<rect x="-62" y="28.8" width="124" height="3.2" rx="1.5" fill="#c92a2a"/>'
-    +'<text x="0" y="16" text-anchor="middle" font-family="Cairo,Tahoma,sans-serif" font-size="46" font-weight="900" fill="url(#cgold)">ريسك</text>'
+    +'<text x="0" y="16" text-anchor="middle" font-family="Cairo,Tahoma,sans-serif" font-size="46" font-weight="900" fill="url(#cgold-'+u+')">ريسك</text>'
     +'</g>'
     +'</svg>';
 }
@@ -320,9 +321,12 @@ function releaseWakeLock(){
 }
 
 function findP(id){for(var i=0;i<st.players.length;i++){if(st.players[i].id===id)return st.players[i];}return null;}
-function findPByName(nm){
+function findGuestByName(nm){
   var n=normName(nm);if(!n)return null;
-  for(var i=0;i<st.players.length;i++){if(normName(st.players[i].name)===n)return st.players[i];}
+  for(var i=0;i<st.players.length;i++){
+    if(st.players[i].id===myId)continue;
+    if(normName(st.players[i].name)===n)return st.players[i];
+  }
   return null;
 }
 function alivePs(){var a=[];for(var i=0;i<st.players.length;i++){if(!st.players[i].eliminated)a.push(st.players[i]);}return a;}
@@ -583,9 +587,10 @@ function resumeSession(){
 }
 
 function sendGuest(obj){
-  if(hConn&&hConn.open){try{hConn.send(obj);return;}catch(e){}}
+  if(hConn&&hConn.open){try{hConn.send(obj);return true;}catch(e){}}
   toast('جاري إعادة الاتصال بالمضيف...');
   startGuest(myName,rCode,true);
+  return false;
 }
 function bcast(obj){
   if(!isHost)return;
@@ -601,6 +606,7 @@ function onHostMsg(m){
   if(m.type==='state'){
     pongAt=Date.now();netOk=true;setConnPill('ok','متصل');
     st=m.st;saveS();
+    if(st.status==='playing')placedIds=[];
     if(st.status==='lobby'){enterLobby();}
     else{showScr('screen-game');renderGame();checkTurn();}
   }
@@ -615,7 +621,8 @@ function onGuestMsg(conn,m){
   if(m.type==='ping'){try{conn.send({type:'pong'});}catch(e){}return;}
   if(m.type==='join'){
     var ex=findP(m.id);
-    if(!ex)ex=findPByName(m.name);
+    if(ex&&ex.id===myId)ex=null;
+    if(!ex)ex=findGuestByName(m.name);
     if(!ex){
       if(st.status!=='lobby'){
         try{conn.send({type:'error',text:'اللعبة بدأت — أدخل اسمك السابق للرجوع'});}catch(e){}
@@ -801,7 +808,7 @@ function renderGame(){
     setHidden($('deck-wrap-el'),false);
     setHidden($('deck-ctrl-play'),false);
     setHidden($('deck-ctrl-deal'),true);
-    var db=$('btn-draw');if(!db.innerHTML)db.innerHTML=cardBackSVG();
+    var db=$('btn-draw');if(!db.innerHTML)db.innerHTML=cardBackSVG('deck');
     var dl=st.deck.length;setHidden($('dl3'),dl<3);setHidden($('dl2'),dl<2);
     db.disabled=!(mine&&!must&&st.conq&&!st.drawn&&dl>0);
     var bc=$('btn-conq'),be=$('btn-end-no');
@@ -883,16 +890,17 @@ function renderVote(){
 }
 
 function showReveal(c){
-  var ov=$('ov-reveal'),bx=$('rev-box'),bk=$('rev-back'),fr=$('rev-front'),cl=$('btn-claim');
-  bk.innerHTML=cardBackSVG();
+  var ov=$('ov-reveal'),stEl=$('rev-stage'),bx=$('rev-box'),bk=$('rev-back'),fr=$('rev-front'),cl=$('btn-claim');
+  bk.innerHTML=cardBackSVG('rev');
   fr.innerHTML='<div class="rc'+(c.icon==='wild'?' wild':'')+'">'+cardHTML(c)+'</div>';
   bx.classList.remove('flipped');
   setHidden(cl,true);
   setHidden(ov,false);
+  if(stEl){stEl.style.animation='none';void stEl.offsetWidth;stEl.style.animation='';}
   void bx.offsetWidth;
   sfxFlip();
-  setTimeout(function(){bx.classList.add('flipped');},220);
-  setTimeout(function(){setHidden(cl,false);},780);
+  setTimeout(function(){bx.classList.add('flipped');},240);
+  setTimeout(function(){setHidden(cl,false);},820);
 }
 
 function openElim(){
@@ -951,9 +959,9 @@ on('btn-draw',function(){var a=curP();if(!a||a.id!==myId)return;if(a.cards.lengt
 on('btn-end-no',function(){sfxClick();var a=curP();if(!a||a.id!==myId)return;if(a.cards.length>=5){toast('التبديل إجباري أولاً');return;}if(isHost)doEnd();else sendGuest({type:'endNo',id:myId});});
 on('btn-elim',function(){sfxClick();openElim();});
 on('btn-auto',function(){sfxClick();var me=findP(myId),b=me?bestSet(me.cards):null;if(b){selIds=b;renderHand();}});
-on('btn-trade',function(){if(selIds.length!==3)return;var cp=selIds.slice();selIds=[];if(isHost)doTrade(myId,cp);else sendGuest({type:'trade',id:myId,ids:cp});renderHand();});
+on('btn-trade',function(){if(selIds.length!==3)return;var cp=selIds.slice();if(isHost){selIds=[];doTrade(myId,cp);renderHand();}else{if(sendGuest({type:'trade',id:myId,ids:cp})){selIds=[];renderHand();}}});
 on('btn-clear',function(){sfxClick();selIds=[];renderHand();});
-on('btn-claim',function(){sfxClick();setHidden($('ov-reveal'),true);if(waitClaim){waitClaim=false;if(isHost)doEnd();else sendGuest({type:'claimEnd',id:myId});}else renderGame();});
+on('btn-claim',function(){sfxClick();if(waitClaim){if(isHost){waitClaim=false;setHidden($('ov-reveal'),true);doEnd();}else{if(sendGuest({type:'claimEnd',id:myId})){waitClaim=false;setHidden($('ov-reveal'),true);}}}else{setHidden($('ov-reveal'),true);renderGame();}});
 on('btn-vy',function(){sfxClick();if(isHost)doVote(myId,true);else sendGuest({type:'vote',id:myId,yes:true});});
 on('btn-vn',function(){sfxClick();if(isHost)doVote(myId,false);else sendGuest({type:'vote',id:myId,yes:false});});
 on('btn-m-copy',function(){sfxClick();setHidden($('ov-menu'),true);copyTxt(roomURL(),'تم نسخ الرابط');});
